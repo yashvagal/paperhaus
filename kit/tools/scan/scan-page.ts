@@ -1456,7 +1456,12 @@ async function buildPdf(progress: (msg: string, pct?: number) => void): Promise<
         const [pw, ph] = settings.size === 'letter' ? SIZES.letter : SIZES.a4;
         const pdfPage = doc.addPage([pw, ph]);
         const boxes = idBoxes(out.images, pw, ph);
-        embedded.forEach((img, k) => pdfPage.drawImage(img, boxes[k]));
+        // pdf-lib wants width/height; given w/h it draws the photo at its pixel size, which
+        // runs off the page and shows only the bottom-left of the card.
+        embedded.forEach((img, k) => {
+          const b = boxes[k];
+          pdfPage.drawImage(img, { x: b.x, y: b.y, width: b.w, height: b.h });
+        });
         continue;
       }
       const r = out.images[0];
