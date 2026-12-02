@@ -8265,6 +8265,12 @@
     ],
     "fileCount": 1
   },
+  "Start over": {
+    "files": [
+      "ui.ts"
+    ],
+    "fileCount": 1
+  },
   "Stitch all pages into one continuous page": {
     "files": [
       "workflow/nodes/registry.ts"
