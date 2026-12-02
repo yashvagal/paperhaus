@@ -626,7 +626,10 @@
           var shareOnly = win.navigator.share;
           win.navigator.share = function (data) {
             var q = shareOnly.apply(win.navigator, arguments);
-            if (data && data.files && data.files.length) q.then(shareNote, function () {});
+            if (data && data.files && data.files.length) {
+              lastShared = data.files[0];
+              q.then(shareNote, function () {});
+            }
             return q;
           };
         }
@@ -667,6 +670,7 @@
           }
           var p = share0.apply(nav, arguments);
           if (data && data.files && data.files.length) {
+            lastShared = data.files[0];
             p.then(shareNote, function () {});
           }
           return p;
@@ -681,6 +685,7 @@
   // Android: Chrome gives the other app a temporary copy of a shared file and deletes it after
   // about 10 minutes. An email left as a draft (Gmail keeps a link, not a copy) then can't open
   // the attachment. Say so once per share, with the way round it.
+  var lastShared = null;
   function shareNote() {
     if (!/Android/i.test(navigator.userAgent)) return;
     var old = document.querySelector('.ph-share-note');
@@ -691,6 +696,16 @@
     n.appendChild(
       el('span', '', 'Android removes shared files after about 10 minutes, so a draft left for later loses its attachment. To finish later, download the file and attach it from Downloads. It is also kept in My documents.')
     );
+    if (lastShared) {
+      var em = el('button', 'ph-share-note-mail', 'Email it instead');
+      em.type = 'button';
+      var f = lastShared;
+      em.addEventListener('click', function () {
+        n.remove();
+        emailFile(f, f.name, f.type);
+      });
+      n.appendChild(em);
+    }
     var x = el('button', 'ph-share-note-x');
     x.type = 'button';
     x.setAttribute('aria-label', 'Close');
@@ -799,6 +814,291 @@
       });
   }
 
+  // ---------------------------------------------------------------- Email it
+  // Send a file as an attachment from the person's connected Gmail (the same connection Sign
+  // uses, gmail.send only). Unlike the phone's Share sheet, nothing depends on another app
+  // holding a temporary copy: the email leaves straight away. The browser builds the email
+  // body (text + attachment); /api/mail/file adds the headers and hands it to Gmail.
+
+  var MAIL_MAX = 18 * 1024 * 1024; // Gmail's 25 MB limit counts the attachment after encoding
+  var mailBox = null;
+
+  function mailJSON(url, opts) {
+    return fetch(url, Object.assign({ credentials: 'same-origin' }, opts || {})).then(function (r) {
+      return r.json().then(
+        function (j) {
+          j.httpStatus = r.status;
+          return j;
+        },
+        function () {
+          return { httpStatus: r.status };
+        }
+      );
+    });
+  }
+  function recentTo() {
+    try {
+      return JSON.parse(localStorage.getItem('paperhaus-mail-to') || '[]').slice(0, 8);
+    } catch (e) {
+      return [];
+    }
+  }
+  function rememberTo(list) {
+    try {
+      var all = list.concat(recentTo().filter(function (x) {
+        return list.indexOf(x) < 0;
+      }));
+      localStorage.setItem('paperhaus-mail-to', JSON.stringify(all.slice(0, 8)));
+    } catch (e) {
+      /* fine without it */
+    }
+  }
+  function toast(text) {
+    var t = document.querySelector('.ph-toast') || el('div', 'ph-toast');
+    t.setAttribute('role', 'status');
+    t.textContent = text;
+    if (!t.parentNode) document.body.appendChild(t);
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () {
+      t.remove();
+    }, 3200);
+  }
+
+  function closeMail() {
+    if (mailBox) mailBox.remove();
+    mailBox = null;
+    document.removeEventListener('keydown', mailKeys);
+  }
+  function mailKeys(e) {
+    if (e.key === 'Escape') closeMail();
+  }
+
+  /** Open the Email it form for a file (Blob or File). */
+  function emailFile(blob, name, type) {
+    closeMail();
+    if (!blob) return;
+    name = name || blob.name || 'file';
+    var box = el('div', 'ph-mail');
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-labelledby', 'ph-mail-h');
+    var card = el('form', 'ph-mail-card');
+    card.noValidate = true;
+    var head = el('div', 'ph-mail-head');
+    var h = el('h2', '', 'Email it');
+    h.id = 'ph-mail-h';
+    var x = el('button', 'ph-mail-x');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close');
+    x.innerHTML = '<i class="ph ph-x" aria-hidden="true"></i>';
+    x.addEventListener('click', closeMail);
+    head.append(h, x);
+    var file = el('p', 'ph-mail-file');
+    file.innerHTML = '<i class="ph ph-paperclip" aria-hidden="true"></i>';
+    file.appendChild(el('span', '', name + ' · ' + size(blob.size)));
+    var bodyHost = el('div', 'ph-mail-body');
+    card.append(head, file, bodyHost);
+    box.appendChild(card);
+    box.addEventListener('click', function (e) {
+      if (e.target === box) closeMail();
+    });
+    document.body.appendChild(box);
+    document.addEventListener('keydown', mailKeys);
+    mailBox = box;
+
+    function say(text) {
+      bodyHost.textContent = '';
+      bodyHost.appendChild(el('p', 'ph-mail-note', text));
+    }
+    if (blob.size > MAIL_MAX) {
+      say('This file is ' + size(blob.size) + '. Gmail takes files up to about 18 MB, so make it smaller first (Make smaller), or use Share.');
+      return;
+    }
+    say('Getting your Gmail...');
+    var load = function () {
+      return mailJSON('/api/mail/status').then(function (st) {
+        if (!mailBox || mailBox !== box) return;
+        if (!st.configured) return say('Sending email is not set up on this Paperhaus. Use Share or Download instead.');
+        if (!st.connected || !st.accounts || !st.accounts.length) return askConnect();
+        form(st);
+      }, function () {
+        say('Could not reach Paperhaus. Check your connection and try again.');
+      });
+    };
+
+    function askConnect() {
+      bodyHost.textContent = '';
+      bodyHost.appendChild(el('p', 'ph-mail-note', 'Connect your Gmail to send files from your own address. Paperhaus only gets permission to send email, not to read it.'));
+      var b = el('button', 'btn-gradient ph-mail-send', 'Connect Gmail');
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        var w = window.open('/api/mail/connect', 'paperhaus-gmail', 'width=520,height=680');
+        if (!w) return say('Your browser blocked the Google sign-in window. Allow pop-ups for Paperhaus and try again.');
+        var finish = function () {
+          window.removeEventListener('message', onMsg);
+          clearInterval(timer);
+          load();
+        };
+        var onMsg = function (e) {
+          if (e.origin === location.origin && e.data && e.data.paperhausGmail) finish();
+        };
+        window.addEventListener('message', onMsg);
+        var timer = setInterval(function () {
+          if (w.closed) finish();
+        }, 800);
+      });
+      bodyHost.appendChild(b);
+    }
+
+    function field(label, input) {
+      var l = el('label', 'ph-mail-field');
+      l.appendChild(el('span', '', label));
+      l.appendChild(input);
+      return l;
+    }
+
+    function form(st) {
+      bodyHost.textContent = '';
+      var to = document.createElement('input');
+      to.type = 'email';
+      to.multiple = true;
+      to.required = true;
+      to.autocomplete = 'email';
+      to.placeholder = 'name@example.com';
+      to.setAttribute('inputmode', 'email');
+      var list = document.createElement('datalist');
+      list.id = 'ph-mail-recent';
+      recentTo().forEach(function (a) {
+        var o = document.createElement('option');
+        o.value = a;
+        list.appendChild(o);
+      });
+      to.setAttribute('list', list.id);
+      var subj = document.createElement('input');
+      subj.type = 'text';
+      subj.value = name.replace(/\.[a-z0-9]{1,5}$/i, '').replace(/[_]+/g, ' ');
+      var msg = document.createElement('textarea');
+      msg.rows = 3;
+      msg.value = 'Hi,\n\nHere is ' + name + '.\n';
+      bodyHost.append(field('To', to), list, field('Subject', subj), field('Message', msg));
+      var from = null;
+      if (st.accounts.length > 1) {
+        from = document.createElement('select');
+        st.accounts.forEach(function (a) {
+          var o = document.createElement('option');
+          o.value = a.gmail;
+          o.textContent = a.gmail;
+          if (a.gmail === st.primary) o.selected = true;
+          from.appendChild(o);
+        });
+        bodyHost.appendChild(field('From', from));
+      } else {
+        bodyHost.appendChild(el('p', 'ph-mail-from', 'Sends from ' + st.accounts[0].gmail));
+      }
+      var err = el('p', 'ph-mail-err');
+      err.setAttribute('role', 'alert');
+      var send = el('button', 'btn-gradient ph-mail-send', 'Send');
+      send.type = 'submit';
+      bodyHost.append(err, send);
+      to.addEventListener('input', function () {
+        err.textContent = '';
+      });
+      setTimeout(function () {
+        to.focus();
+      }, 50);
+
+      card.onsubmit = function (e) {
+        e.preventDefault();
+        err.textContent = '';
+        var addrs = to.value.split(/[,;\s]+/).filter(Boolean);
+        var bad = addrs.filter(function (a) {
+          return !/^[^\s@<>(),;:"\\]+@[^\s@<>(),;:"\\]+\.[^\s@<>(),;:"\\]+$/.test(a);
+        });
+        if (!addrs.length) return (err.textContent = 'Add who it goes to.'), to.focus();
+        if (bad.length) return (err.textContent = 'Check this address: ' + bad[0]), to.focus();
+        if (addrs.length > 20) return (err.textContent = 'Up to 20 people at a time.');
+        send.disabled = true;
+        send.textContent = 'Sending...';
+        mimeBody(blob, name, type || blob.type || guessType(name), msg.value)
+          .then(function (m) {
+            return fetch('/api/mail/file', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: {
+                'content-type': 'application/octet-stream',
+                'x-ph-to': encodeURIComponent(addrs.join(',')),
+                'x-ph-subject': encodeURIComponent(subj.value.trim() || name),
+                'x-ph-from': encodeURIComponent(from ? from.value : st.accounts[0].gmail),
+                'x-ph-boundary': encodeURIComponent(m.boundary),
+              },
+              body: m.body,
+            }).then(function (r) {
+              return r.json().catch(function () {
+                return {};
+              }).then(function (j) {
+                if (!r.ok) throw j;
+                return j;
+              });
+            });
+          })
+          .then(function (j) {
+            rememberTo(addrs);
+            closeMail();
+            toast('Sent to ' + addrs.join(', ') + (j.from ? ' from ' + j.from : ''));
+          })
+          .catch(function (j) {
+            send.disabled = false;
+            send.textContent = 'Send';
+            var code = j && j.error;
+            if (code === 'gmail_not_connected') return askConnect();
+            err.textContent =
+              code === 'too_big'
+                ? 'Gmail would not take a file this big. Make it smaller first.'
+                : code === 'bad_recipient'
+                ? 'Gmail did not accept one of those addresses.'
+                : code === 'gmail_not_allowed'
+                ? 'Gmail did not allow sending. Connect Gmail again on the Sign page and try once more.'
+                : 'Could not send it. Check your connection and try again.';
+          });
+      };
+    }
+    load();
+  }
+
+  /** The email body Gmail gets: a text part and the file, base64, with a random boundary. */
+  function mimeBody(blob, name, type, text) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onerror = function () {
+        reject({ error: 'read_failed' });
+      };
+      fr.onload = function () {
+        var data = String(fr.result);
+        data = data.slice(data.indexOf(',') + 1);
+        var boundary = 'ph' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+        var safe = String(name).replace(/[\r\n"\\]+/g, ' ').slice(0, 180);
+        var ascii = /^[\x20-\x7e]*$/.test(safe);
+        var star = encodeURIComponent(safe).replace(/['()*]/g, function (c) {
+          return '%' + c.charCodeAt(0).toString(16).toUpperCase();
+        });
+        var textB64 = btoa(unescape(encodeURIComponent(text || ''))).replace(/.{1,76}/g, '$&\r\n');
+        var parts = [
+          '--' + boundary + '\r\n',
+          'Content-Type: text/plain; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n',
+          textB64,
+          '--' + boundary + '\r\n',
+          'Content-Type: ' + String(type || 'application/octet-stream').replace(/[^\w.+\/-]/g, '') + '; name="' + (ascii ? safe : 'file') + '"\r\n',
+          'Content-Disposition: attachment; filename="' + (ascii ? safe : 'file') + '"' + (ascii ? '' : "; filename*=UTF-8''" + star) + '\r\n',
+          'Content-Transfer-Encoding: base64\r\n\r\n',
+        ];
+        for (var i = 0; i < data.length; i += 76 * 4096) parts.push(data.slice(i, i + 76 * 4096).replace(/.{1,76}/g, '$&\r\n'));
+        parts.push('--' + boundary + '--\r\n');
+        resolve({ boundary: boundary, body: new Blob(parts) });
+      };
+      fr.readAsDataURL(blob);
+    });
+  }
+
   // ---------------------------------------------------------------- the "keep working" panel
 
   function el(tag, cls, text) {
@@ -840,14 +1140,34 @@
     x.addEventListener('click', closeDone);
     head.appendChild(x);
     panel.appendChild(head);
+    var mailBtn = el('button', 'ph-done-mail');
+    mailBtn.type = 'button';
+    mailBtn.innerHTML = '<i class="ph ph-envelope-simple" aria-hidden="true"></i> Email it';
+    mailBtn.addEventListener('click', function () {
+      if (!panel) return;
+      panel.classList.remove('is-compact-closing');
+      getAny(rec.id).then(function (r) {
+        emailFile((r && r.blob) || rec.blob, rec.name, rec.type);
+      }, function () {
+        emailFile(rec.blob, rec.name, rec.type);
+      });
+    });
+    panel.appendChild(mailBtn);
     // Pages that list their own results (image tools, ZIP, QR) get a short note that closes itself.
     var compact = !!document.querySelector('meta[name="ph-done"][content="compact"]');
     if (compact) {
       panel.classList.add('is-compact');
       var mine = panel;
+      var held = false;
+      mine.addEventListener('pointerenter', function () {
+        held = true;
+      });
+      mine.addEventListener('focusin', function () {
+        held = true;
+      });
       setTimeout(function () {
-        if (panel === mine) closeDone();
-      }, 3500);
+        if (panel === mine && !held) closeDone();
+      }, 4500);
     }
     if (steps.length && !compact) {
       panel.appendChild(el('div', 'ph-done-label', 'Keep working on this file'));
@@ -1015,6 +1335,7 @@
     clearCurrent: clearCurrent,
     useFiles: useFiles,
     shareFile: shareFile,
+    emailFile: emailFile,
     keep: function (blob, name, opts) {
       var p = keepQ.then(function () {
         return keep(blob, name, opts);

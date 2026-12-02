@@ -188,6 +188,21 @@ function fileRow(r) {
         toast('That file is not available right now.');
       });
   };
+  // Email it: from the connected Gmail, as an attachment (works the same on every phone).
+  const em = el('button', 'dc-btn', 'Email it');
+  em.type = 'button';
+  em.hidden = !flow.emailFile;
+  em.onclick = () => {
+    if (r.blob) return flow.emailFile(r.blob, r.name, r.type);
+    em.disabled = true;
+    get()
+      .then((rec) => {
+        if (!rec || !rec.blob) throw new Error('missing');
+        flow.emailFile(rec.blob, rec.name, rec.type);
+      })
+      .catch(() => toast('That file is not available right now.'))
+      .finally(() => (em.disabled = false));
+  };
   const rm = el('button', 'dc-btn dc-btn-quiet', 'Remove');
   rm.type = 'button';
   rm.onclick = () => {
@@ -203,7 +218,7 @@ function fileRow(r) {
       render();
     });
   };
-  acts.append(open, dl, sh, rm);
+  acts.append(open, dl, sh, em, rm);
   row.appendChild(acts);
   return row;
 }

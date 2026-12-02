@@ -10,6 +10,8 @@
  *   POST /api/mail/send            { to, subject, text, from?, esign?: { id, t, index } }
  *   POST /api/mail/esign           { id, t, title, senderName, notify, remind, from, signers: [{ name, email }] }
  *   POST /api/mail/remind          { id, t, index, link }  remind one signer now (reply in their invite thread)
+ *   POST /api/mail/file            "Email it": body is the multipart body (text + attachment) built in the
+ *                                  browser; headers x-ph-to, x-ph-subject, x-ph-from, x-ph-boundary (URI-encoded)
  *
  * One person can connect several Gmail accounts and pick which one sends.
  *
@@ -31,6 +33,7 @@ import {
   saveAccount,
   saveRequestMail,
   sendMail,
+  sendFileMail,
   setPrimary,
   sha256hex,
 } from '../../_shared/gmail.js';
@@ -83,11 +86,12 @@ export async function onRequest(context) {
       return (await setPrimary(env, user, b.gmail)) ? json({ ok: true }) : json({ error: 'not_connected' }, 404);
     }
     if (request.method === 'POST' && action === 'send') return await send(request, env, user);
+    if (request.method === 'POST' && action === 'file') return await sendFile(request, env, user);
     if (request.method === 'POST' && action === 'esign') return await esignSetup(request, env, user);
     if (request.method === 'POST' && action === 'remind') return await remind(request, env, user);
     return json({ error: 'not_found' }, 404);
   } catch (err) {
-    return json({ error: err.code || 'server_error', detail: err.detail || String(err.message || err) }, err.code === 'gmail_not_connected' ? 409 : 500);
+    return json({ error: err.code || 'server_error', detail: err.detail || String(err.message || err) }, err.code === 'gmail_not_connected' ? 409 : err.code === 'bad_recipient' || err.code === 'bad_message' ? 400 : err.code === 'too_big' ? 413 : 500);
   }
 }
 
@@ -154,6 +158,29 @@ async function send(request, env, user) {
     await saveRequestMail(env, id, rec.mail, Math.floor((rec.meta.retainUntil || rec.meta.expires) / 1000));
   }
   return json({ ok: true, threadId: out.threadId, sentAt: Date.now() });
+}
+
+async function sendFile(request, env, user) {
+  const h = (k) => {
+    try {
+      return decodeURIComponent(request.headers.get(k) || '');
+    } catch {
+      return '';
+    }
+  };
+  const length = Number(request.headers.get('content-length') || 0);
+  if (!request.body || !length) return json({ error: 'bad_message' }, 400);
+  const subject = h('x-ph-subject').slice(0, 300) || 'A file for you';
+  const to = h('x-ph-to').split(/[,;\s]+/).filter(Boolean);
+  const out = await sendFileMail(env, user, {
+    to,
+    subject,
+    from: h('x-ph-from') || undefined,
+    boundary: h('x-ph-boundary'),
+    body: request.body,
+    length,
+  });
+  return json({ ok: true, from: out.from, threadId: out.threadId, sentAt: Date.now() });
 }
 
 async function esignSetup(request, env, user) {

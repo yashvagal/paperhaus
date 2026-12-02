@@ -24,6 +24,7 @@ export function googleUrls(env) {
     token: t ? `${t}/token` : 'https://oauth2.googleapis.com/token',
     revoke: t ? `${t}/revoke` : 'https://oauth2.googleapis.com/revoke',
     send: t ? `${t}/send` : 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
+    upload: t ? `${t}/upload` : 'https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media',
   };
 }
 
@@ -228,6 +229,55 @@ export async function sendMail(env, userEmail, { to, subject, text, threadId, in
     throw e;
   }
   return { id: data.id, threadId: data.threadId, messageId, from: tok.gmail };
+}
+
+/**
+ * Send an email with a file attached, from this user's connected Gmail ("Email it").
+ * The browser builds the multipart body (a text part and the attachment, base64) with its own
+ * boundary; this adds the headers and streams both to Gmail's upload endpoint without reading
+ * the file, so a large attachment costs the Worker almost no CPU.
+ * body: ReadableStream of the multipart body; length: its size in bytes.
+ * Returns { id, threadId, from }.
+ */
+export const MAX_FILE_MAIL = 26 * 1024 * 1024; // Gmail takes 25 MB of attachments, counted after encoding
+export async function sendFileMail(env, userEmail, { to, subject, fromName, from, boundary, body, length }) {
+  const list = (Array.isArray(to) ? to : [to]).map((x) => String(x).trim()).filter(Boolean);
+  if (!list.length || list.length > 20 || !list.every(isEmail)) throw mailError('bad_recipient');
+  if (!/^[A-Za-z0-9_-]{12,70}$/.test(String(boundary || ''))) throw mailError('bad_message');
+  if (!(length > 0) || length > MAX_FILE_MAIL) throw mailError('too_big');
+  const tok = await accessToken(env, userEmail, from);
+  const messageId = `<${randomHex(16)}@${tok.gmail.split('@')[1] || 'mail.gmail.com'}>`;
+  const head = enc.encode(
+    [
+      `From: ${address(fromName || tok.name, tok.gmail)}`,
+      `To: ${list.join(', ')}`,
+      `Subject: ${encodeHeader(subject)}`,
+      `Message-ID: ${messageId}`,
+      'MIME-Version: 1.0',
+      `Content-Type: multipart/mixed; boundary="${boundary}"`,
+    ].join('\r\n') + '\r\n\r\n'
+  );
+  const total = head.length + length;
+  const { readable, writable } = new FixedLengthStream(total);
+  const pump = (async () => {
+    const w = writable.getWriter();
+    await w.write(head);
+    w.releaseLock();
+    await body.pipeTo(writable);
+  })();
+  const r = await fetch(googleUrls(env).upload, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${tok.token}`, 'content-type': 'message/rfc822', 'content-length': String(total) },
+    body: readable,
+  });
+  await pump.catch(() => undefined);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const e = mailError(r.status === 401 || r.status === 403 ? 'gmail_not_allowed' : r.status === 413 ? 'too_big' : 'gmail_send_failed');
+    e.detail = data.error && data.error.message;
+    throw e;
+  }
+  return { id: data.id, threadId: data.threadId, from: tok.gmail };
 }
 
 // ---------------------------------------------------------------- per-request mail record

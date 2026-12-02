@@ -20,6 +20,7 @@ interface Flow {
   kindOf(name: string, type: string): string;
   openSearch?: () => void;
   shareFile?: (blob: Blob, name: string, type?: string) => Promise<string>;
+  emailFile?: (blob: Blob, name: string, type?: string) => void;
 }
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -158,6 +159,12 @@ async function main(): Promise<void> {
       $('dv-meta').textContent += ' · This browser cannot share files, so it was downloaded instead.';
     });
   };
+
+  // Email it: sends from the connected Gmail, so nothing depends on another app keeping a copy.
+  const em = $<HTMLButtonElement>('dv-email');
+  em.hidden = !flow.emailFile;
+  em.disabled = false;
+  em.onclick = () => flow.emailFile?.(blob, rec.name, rec.type);
 
   const kind = flow.kindOf(rec.name, rec.type);
   const tools = $('dv-tools');
