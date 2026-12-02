@@ -12,8 +12,16 @@
     {{> navbar }}
 
     <main class="dc-wrap">
-      <h1 class="dc-h1">My documents</h1>
-      <p class="dc-sub">Files you made with Paperhaus and documents you sent for signature, on all your devices.</p>
+      <div class="dc-top">
+        <div class="dc-top-text">
+          <h1 class="dc-h1">My documents</h1>
+          <p class="dc-sub">Files you made with Paperhaus and documents you sent for signature, on all your devices.</p>
+        </div>
+        <label class="dc-btn dc-btn-main dc-add">
+          <i class="ph ph-plus" aria-hidden="true"></i> Add files
+          <input id="dc-add" type="file" multiple hidden />
+        </label>
+      </div>
 
       <div class="dc-search">
         <i class="ph ph-magnifying-glass" aria-hidden="true"></i>

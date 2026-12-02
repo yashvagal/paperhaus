@@ -567,17 +567,10 @@
   // ---------------------------------------------------------------- watching for saved files
 
   var blobs = new Map();
-  var make = URL.createObjectURL;
-  var revoke = URL.revokeObjectURL;
-  URL.createObjectURL = function (obj) {
-    var url = make.call(URL, obj);
-    if (obj instanceof Blob) blobs.set(url, obj);
-    return url;
-  };
-  URL.revokeObjectURL = function (url) {
-    blobs.delete(url);
-    return revoke.call(URL, url);
-  };
+  function isBlob(o) {
+    var t = Object.prototype.toString.call(o);
+    return t === '[object Blob]' || t === '[object File]';
+  }
 
   // My documents and the viewer only hand out files that are already kept: don't keep them twice.
   var KEEP_OFF = /^\/(my-documents|view-document)(\.html)?$/.test(location.pathname);
@@ -604,44 +597,140 @@
     }
   }
 
-  var click = HTMLAnchorElement.prototype.click;
-  HTMLAnchorElement.prototype.click = function () {
-    seen(this);
-    return click.apply(this, arguments);
-  };
-  var dispatch = HTMLAnchorElement.prototype.dispatchEvent;
-  HTMLAnchorElement.prototype.dispatchEvent = function (ev) {
-    if (ev && ev.type === 'click') seen(this);
-    return dispatch.apply(this, arguments);
-  };
-  document.addEventListener(
-    'click',
-    function (e) {
-      var a = e.target && e.target.closest ? e.target.closest('a[download]') : null;
-      if (a && e.isTrusted) seen(a);
-    },
-    true
-  );
-
-  // A file shared from a tool (the phone's Share sheet) is kept too, like a download.
-  try {
-    if (navigator.share && !KEEP_OFF) {
-      var share0 = navigator.share;
-      navigator.share = function (data) {
-        var p = share0.apply(navigator, arguments);
-        var files = data && data.files ? Array.prototype.slice.call(data.files) : [];
-        if (files.length) {
-          p.then(function () {
+  /**
+   * Watch one window for files leaving it: downloads (blob or data links) and the Share sheet.
+   * Runs on the page and on same-origin frames inside it, because several tools (Add Stamps,
+   * Fill a form, the annotation editor) save from inside a PDF viewer frame.
+   */
+  function hookWindow(win) {
+    try {
+      if (!win || win.__phKeep) return;
+      win.__phKeep = true;
+      var U = win.URL;
+      var make = U.createObjectURL;
+      var revoke = U.revokeObjectURL;
+      U.createObjectURL = function (obj) {
+        var url = make.call(U, obj);
+        if (isBlob(obj)) blobs.set(url, obj);
+        return url;
+      };
+      U.revokeObjectURL = function (url) {
+        // Kept a little longer: a frame may revoke right after clicking its link.
+        setTimeout(function () {
+          blobs.delete(url);
+        }, 4000);
+        return revoke.call(U, url);
+      };
+      if (KEEP_OFF) {
+        if (win.navigator.share) {
+          var shareOnly = win.navigator.share;
+          win.navigator.share = function (data) {
+            var q = shareOnly.apply(win.navigator, arguments);
+            if (data && data.files && data.files.length) q.then(shareNote, function () {});
+            return q;
+          };
+        }
+        return;
+      }
+      var A = win.HTMLAnchorElement.prototype;
+      var click = A.click;
+      A.click = function () {
+        seen(this);
+        return click.apply(this, arguments);
+      };
+      var dispatch = A.dispatchEvent;
+      A.dispatchEvent = function (ev) {
+        if (ev && ev.type === 'click') seen(this);
+        return dispatch.apply(this, arguments);
+      };
+      win.document.addEventListener(
+        'click',
+        function (e) {
+          var a = e.target && e.target.closest ? e.target.closest('a[download]') : null;
+          if (a && e.isTrusted) seen(a);
+        },
+        true
+      );
+      // A file sent to the Share sheet is kept as soon as it is offered, shared or not
+      // (cancelling the sheet, or a browser that refuses, still leaves the file in My documents).
+      var nav = win.navigator;
+      if (nav.share) {
+        var share0 = nav.share;
+        nav.share = function (data) {
+          try {
+            var files = data && data.files ? Array.prototype.slice.call(data.files) : [];
             files.forEach(function (f) {
               saved(f, f.name);
             });
-          }, function () {});
-        }
-        return p;
-      };
+          } catch (e) {
+            /* sharing goes ahead anyway */
+          }
+          var p = share0.apply(nav, arguments);
+          if (data && data.files && data.files.length) {
+            p.then(shareNote, function () {});
+          }
+          return p;
+        };
+      }
+    } catch (e) {
+      /* a frame we can't reach (another site): leave it */
     }
-  } catch (e) {
-    /* leave sharing as it is */
+  }
+  hookWindow(window);
+
+  // Android: Chrome gives the other app a temporary copy of a shared file and deletes it after
+  // about 10 minutes. An email left as a draft (Gmail keeps a link, not a copy) then can't open
+  // the attachment. Say so once per share, with the way round it.
+  function shareNote() {
+    if (!/Android/i.test(navigator.userAgent)) return;
+    var old = document.querySelector('.ph-share-note');
+    if (old) old.remove();
+    var n = el('aside', 'ph-share-note');
+    n.setAttribute('role', 'status');
+    n.appendChild(el('strong', '', 'Send it within 10 minutes'));
+    n.appendChild(
+      el('span', '', 'Android removes shared files after about 10 minutes, so a draft left for later loses its attachment. To finish later, download the file and attach it from Downloads. It is also kept in My documents.')
+    );
+    var x = el('button', 'ph-share-note-x');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close');
+    x.innerHTML = '<i class="ph ph-x" aria-hidden="true"></i>';
+    x.addEventListener('click', function () {
+      n.remove();
+    });
+    n.appendChild(x);
+    document.body.appendChild(n);
+    setTimeout(function () {
+      n.remove();
+    }, 15000);
+  }
+
+  function hookFrame(f) {
+    if (!f || f.__phFrame) return;
+    f.__phFrame = true;
+    var go = function () {
+      try {
+        if (f.contentWindow && f.contentWindow.document) hookWindow(f.contentWindow);
+      } catch (e) {
+        /* cross-origin */
+      }
+    };
+    f.addEventListener('load', go);
+    go();
+  }
+  function scanFrames(root) {
+    if (root.tagName === 'IFRAME') hookFrame(root);
+    if (root.querySelectorAll) Array.prototype.forEach.call(root.querySelectorAll('iframe'), hookFrame);
+  }
+  if (!KEEP_OFF) {
+    new MutationObserver(function (muts) {
+      muts.forEach(function (m) {
+        Array.prototype.forEach.call(m.addedNodes, function (n) {
+          if (n.nodeType === 1) scanFrames(n);
+        });
+      });
+    }).observe(document.documentElement, { childList: true, subtree: true });
+    scanFrames(document);
   }
 
   /** Share a file with the phone's Share sheet. Resolves 'shared', 'cancelled', 'again' (tap again) or 'none'. */
@@ -672,19 +761,38 @@
     return t.replace(/\s+/g, ' ').trim().slice(0, 60);
   }
 
-  function saved(blob, name) {
-    if (!blob || !blob.size) return;
-    // The same file saved again (say downloaded, then shared) is kept once.
-    list()
+  /**
+   * Keep a file in My documents (and the account, when sync is on). The same file kept again
+   * (say downloaded, then shared) is kept once. opts.replace: id of an earlier version of the
+   * same document to drop once this one is kept (Scan uses it after pages are added or
+   * removed). opts.quiet: no "saved" panel. Resolves to the record.
+   */
+  function keep(blob, name, opts) {
+    opts = opts || {};
+    if (!blob || !blob.size) return Promise.resolve(null);
+    return list()
       .then(function (all) {
         var twin = all.filter(function (r) {
           return r.kept && r.name === name && r.size === blob.size && Date.now() - r.at < 30 * 60000;
         })[0];
-        return twin || put(blob, name, { tool: toolName() });
+        return twin || put(blob, name, { tool: opts.tool || toolName() });
       })
       .then(function (rec) {
+        if (opts.replace && opts.replace !== rec.id) removeFile(opts.replace);
         setCurrent([rec]);
-        showDone(rec);
+        if (!opts.quiet) showDone(rec);
+        return rec;
+      });
+  }
+
+  // Several hand-offs of the same file can arrive at once (a download inside a frame, then the
+  // page's own); queue them so the "kept once" check sees the first.
+  var keepQ = Promise.resolve();
+  function saved(blob, name) {
+    if (!blob || !blob.size) return;
+    keepQ = keepQ
+      .then(function () {
+        return keep(blob, name);
       })
       .catch(function () {
         /* storage full or blocked: the download itself still happened */
@@ -850,13 +958,20 @@
     mark();
     window.addEventListener('hashchange', mark);
     // Out of the way while typing, so it does not ride on top of the phone keyboard.
+    // It comes back a moment after typing ends: a tap on a button where the bar sits (Share,
+    // Download) ends the typing, and a bar back at once would take the tap's release instead.
+    var typingTimer = 0;
     document.addEventListener('focusin', function (e) {
       if (e.target && e.target.matches && e.target.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), textarea, select, [contenteditable="true"]')) {
+        clearTimeout(typingTimer);
         document.body.classList.add('ph-typing');
       }
     });
     document.addEventListener('focusout', function () {
-      document.body.classList.remove('ph-typing');
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(function () {
+        document.body.classList.remove('ph-typing');
+      }, 600);
     });
   }
 
@@ -900,6 +1015,13 @@
     clearCurrent: clearCurrent,
     useFiles: useFiles,
     shareFile: shareFile,
+    keep: function (blob, name, opts) {
+      var p = keepQ.then(function () {
+        return keep(blob, name, opts);
+      });
+      keepQ = p.catch(function () {});
+      return p;
+    },
     syncLimit: SYNC_LIMIT,
   };
 

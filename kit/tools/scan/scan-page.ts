@@ -250,9 +250,11 @@ async function dbGet<T>(key: string): Promise<T | undefined> {
 
 let saveTimer = 0;
 function persist(): void {
+  if (lastScan && state.pages.length) forgetLast();
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => {
     void dbSet('done', false);
+    void dbSet('kept', keptId);
     void dbSet('pages', state.pages);
     void dbSet('qr', state.qr);
     void dbSet('settings', { ...settings, name: settings.name });
@@ -263,10 +265,18 @@ function persist(): void {
 // instead of showing the old pages again; a scan that was never saved is offered back.
 let restoredIds = new Set<string>();
 
+// The copy of this scan kept in My documents. Any action on a finished PDF (Download, Share,
+// Save as images, Copy text) keeps it; after pages are added or removed, the next action keeps
+// the new version in its place.
+let keptId: string | null = null;
+// A saved scan from an earlier visit: not shown, but offered for adding or removing pages.
+let lastScan: { pages: Page[]; name: string; kept: string | null } | null = null;
+
 function markDone(): void {
   clearTimeout(saveTimer);
   void dbSet('pages', state.pages);
   void dbSet('settings', { ...settings, name: settings.name });
+  void dbSet('kept', keptId);
   void dbSet('done', true);
 }
 
@@ -277,6 +287,7 @@ function startNew(): void {
   restoredIds = new Set();
   pendingIdPage = null;
   settings.name = '';
+  keptId = null;
   persist();
   renderGrid();
   syncSettingsUi();
@@ -286,9 +297,46 @@ function startNew(): void {
 
 function offerResume(): void {
   const n = state.pages.length;
-  if (!n) return;
+  if (!n) return offerLast();
+  $('sc-resume').dataset.kind = 'unsaved';
+  $('sc-resume-title').textContent = 'Your last scan is still here';
   $('sc-resume-text').textContent = `${n} ${n === 1 ? 'page' : 'pages'}, not saved yet.`;
+  $('sc-resume-new').textContent = 'Start a new scan';
+  $('sc-resume-keep').textContent = 'Keep going with it';
   $('sc-resume').classList.remove('hidden');
+}
+
+/** The scan saved last time stays in My documents; offer to open it again to add or remove pages. */
+function offerLast(): void {
+  if (!lastScan || !lastScan.pages.length) return;
+  const n = lastScan.pages.length;
+  $('sc-resume').dataset.kind = 'saved';
+  $('sc-resume-title').textContent = 'Your last scan is saved';
+  $('sc-resume-text').textContent = `${lastScan.name || 'Scan'}.pdf, ${n} ${n === 1 ? 'page' : 'pages'}, in My documents.`;
+  $('sc-resume-new').textContent = 'Add or remove pages';
+  $('sc-resume-keep').textContent = 'Close';
+  $('sc-resume').classList.remove('hidden');
+}
+
+function reopenLast(): void {
+  if (!lastScan) return;
+  const add = state.pages;
+  state.pages = lastScan.pages.concat(add);
+  settings.name = lastScan.name;
+  keptId = lastScan.kept;
+  lastScan = null;
+  restoredIds = new Set();
+  $('sc-resume').classList.add('hidden');
+  persist();
+  renderGrid();
+  syncSettingsUi();
+  setHint('Add pages, or open a page to remove it. Saving again replaces the copy in My documents.');
+}
+
+function forgetLast(): void {
+  lastScan = null;
+  keptId = null;
+  $('sc-resume').classList.add('hidden');
 }
 
 async function restore(): Promise<void> {
@@ -299,11 +347,11 @@ async function restore(): Promise<void> {
   if (Array.isArray(pages)) state.pages = pages.filter((p) => p && Array.isArray(p.shots) && p.shots.length);
   if (Array.isArray(qr)) state.qr = qr;
   if (state.pages.length && (await dbGet<boolean>('done'))) {
-    // Saved last time: start fresh.
+    // Saved last time: start fresh, and offer the saved scan for adding or removing pages.
+    lastScan = { pages: state.pages, name: settings.name || '', kept: (await dbGet<string | null>('kept')) || null };
     state.pages = [];
     settings.name = '';
-    void dbSet('pages', []);
-  }
+  } else if (state.pages.length) keptId = (await dbGet<string | null>('kept')) || null;
   restoredIds = new Set(state.pages.map((p) => p.id));
 }
 
@@ -1544,20 +1592,62 @@ async function withProgress<T>(fn: (p: (msg: string, pct?: number) => void) => P
   }
 }
 
-async function savePdf(): Promise<void> {
+// The finished PDF for the current pages and settings, built once per version.
+let built: { sig: string; bytes: Uint8Array } | null = null;
+
+function docSig(): string {
+  return JSON.stringify(
+    {
+      pages: state.pages,
+      size: settings.size,
+      quality: settings.quality,
+      ocr: settings.ocr,
+      lang: settings.lang,
+      name: cleanName(),
+      pw: $<HTMLInputElement>('sc-password').value,
+    },
+    (_k, v) => (v instanceof Blob ? `${v.size}:${v.type}` : v)
+  );
+}
+
+async function finishedPdf(): Promise<Uint8Array | null> {
+  const sig = docSig();
+  if (built && built.sig === sig) return built.bytes;
   const bytes = await withProgress(buildPdf);
-  if (!bytes) return;
+  if (bytes) built = { sig, bytes };
+  return bytes;
+}
+
+type FlowKeep = { keep?: (b: Blob, n: string, o?: { replace?: string | null; quiet?: boolean; tool?: string }) => Promise<{ id: string } | null> };
+
+/** Keep the finished PDF in My documents (replacing the earlier version of this scan). */
+async function keepPdf(bytes: Uint8Array): Promise<Blob> {
   const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' });
-  downloadFile(blob, `${cleanName()}.pdf`);
+  const flow = (window as unknown as { paperhausFlow?: FlowKeep }).paperhausFlow;
+  try {
+    const rec = flow?.keep ? await flow.keep(blob, `${cleanName()}.pdf`, { replace: keptId, quiet: true }) : null;
+    if (rec) keptId = rec.id;
+  } catch (err) {
+    console.warn('Could not keep the scan in My documents', err);
+  }
   markDone();
+  return blob;
+}
+
+async function savePdf(): Promise<void> {
+  const bytes = await finishedPdf();
+  if (!bytes) return;
+  const blob = await keepPdf(bytes);
+  downloadFile(blob, `${cleanName()}.pdf`);
   $('sc-result').textContent = `Saved ${cleanName()}.pdf (${pageCount()} page${pageCount() === 1 ? '' : 's'}, ${formatBytes(blob.size)}).`;
 }
 
 let readyShare: File | null = null;
 
 async function sharePdf(): Promise<void> {
-  const bytes = await withProgress(buildPdf);
+  const bytes = await finishedPdf();
   if (!bytes) return;
+  await keepPdf(bytes);
   readyShare = new File([bytes as BlobPart], `${cleanName()}.pdf`, { type: 'application/pdf' });
   await tryShare();
 }
@@ -1581,6 +1671,9 @@ async function tryShare(): Promise<void> {
 }
 
 async function saveImages(): Promise<void> {
+  const pdf = await finishedPdf();
+  if (!pdf) return;
+  await keepPdf(pdf);
   const files = await withProgress(async (progress) => {
     const q = QUALITY[settings.quality];
     const out: Array<[string, Blob]> = [];
@@ -1610,6 +1703,9 @@ async function saveImages(): Promise<void> {
 }
 
 async function extractText(): Promise<void> {
+  const pdf = await finishedPdf();
+  if (!pdf) return;
+  await keepPdf(pdf);
   const text = await withProgress(async (progress) => {
     progress('Loading text recognition...');
     const worker = await createConfiguredTesseractWorker(settings.lang, 1);
@@ -1756,7 +1852,7 @@ function bind(): void {
     $('sc-result').textContent = '';
     $('sc-resume').classList.add('hidden');
   });
-  $('sc-resume-new').addEventListener('click', startNew);
+  $('sc-resume-new').addEventListener('click', () => ($('sc-resume').dataset.kind === 'saved' ? reopenLast() : startNew()));
   $('sc-resume-keep').addEventListener('click', () => {
     restoredIds = new Set();
     $('sc-resume').classList.add('hidden');

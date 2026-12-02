@@ -375,3 +375,32 @@
   padding: 2rem 0;
   text-align: center;
 }
+
+/* Heading row with Add files */
+.dc-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+}
+.dc-top-text {
+  min-width: 0;
+  flex: 1 1 18rem;
+}
+.dc-add {
+  cursor: pointer;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  margin-top: 0.35rem;
+  font-weight: 600;
+}
+.dc-add:focus-within {
+  outline: 2px solid var(--accent, #818cf8);
+  outline-offset: 2px;
+}
+.dc-wrap.is-drop {
+  outline: 2px dashed var(--accent, #818cf8);
+  outline-offset: 6px;
+  border-radius: 12px;
+}

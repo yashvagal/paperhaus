@@ -640,3 +640,27 @@ footer a,
   border-radius: 50%;
   background: var(--accent);
 }
+
+/* After a tool finishes: OK keeps the files on screen; this clears the tool. */
+.ph-alert-restart {
+  display: block;
+  width: 100%;
+  margin-top: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--line-strong, var(--line, #e6d1b6));
+  background: transparent;
+  color: var(--text, inherit);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ph-alert-restart:hover {
+  border-color: var(--accent, #9c4a17);
+  color: var(--accent, #9c4a17);
+}
+.ph-alert-restart:focus-visible {
+  outline: 2px solid var(--accent, #9c4a17);
+  outline-offset: 2px;
+}

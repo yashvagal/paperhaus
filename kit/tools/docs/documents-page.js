@@ -307,6 +307,49 @@ async function load() {
   render();
 }
 
+// ---------------------------------------------------------------- add files
+// Files from this device (or dropped on the page) are kept like files made with a tool, and
+// synced to the account when sync is on.
+async function addFiles(list) {
+  const picked = Array.from(list || []).filter((f) => f && f.size);
+  if (!picked.length) return;
+  const flow = await flowReady();
+  if (!flow || !flow.keep) return toast('Could not add files in this browser window.');
+  let n = 0;
+  let big = 0;
+  for (const f of picked) {
+    try {
+      const rec = await flow.keep(f, f.name, { quiet: true, tool: 'Added by you' });
+      if (rec) n++;
+      if (f.size > (flow.syncLimit || Infinity)) big++;
+    } catch (err) {
+      console.warn('Could not add', f.name, err);
+    }
+  }
+  await load();
+  const what = n === 1 ? '1 file' : `${n} files`;
+  toast(!n ? 'Could not add those files.' : big ? `Added ${what}. Files over 24 MB stay on this device.` : `Added ${what}.`);
+}
+$('#dc-add').addEventListener('change', (e) => {
+  void addFiles(e.target.files);
+  e.target.value = '';
+});
+const wrap = $('.dc-wrap');
+document.addEventListener('dragover', (e) => {
+  if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
+  e.preventDefault();
+  wrap.classList.add('is-drop');
+});
+document.addEventListener('dragleave', (e) => {
+  if (!e.relatedTarget) wrap.classList.remove('is-drop');
+});
+document.addEventListener('drop', (e) => {
+  if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+  e.preventDefault();
+  wrap.classList.remove('is-drop');
+  void addFiles(e.dataTransfer.files);
+});
+
 $('#dc-search').addEventListener('input', () => {
   renderSign();
   renderGroups();

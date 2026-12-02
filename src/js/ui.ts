@@ -124,9 +124,36 @@ export const showAlert = (
     dom.alertOkBtn.replaceWith(newOkBtn);
     dom.alertOkBtn = newOkBtn;
 
+    // Paperhaus: after a tool finishes, OK keeps the files on screen so you can add, remove
+    // or reorder them and run it again (the result is already in My documents). Clearing the
+    // tool is its own button. Every tool's success callback is its reset.
+    const keepFiles = type !== 'error' && !!callback;
+    let restart = document.getElementById('alert-restart');
+    if (keepFiles) {
+      if (!restart) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        restart = b;
+        restart.id = 'alert-restart';
+        restart.className = 'ph-alert-restart';
+        restart.textContent = trText('Start over');
+      }
+      const fresh = restart.cloneNode(true) as HTMLElement;
+      if (restart.parentNode) restart.replaceWith(fresh);
+      else newOkBtn.after(fresh);
+      restart = fresh;
+      restart.hidden = false;
+      restart.addEventListener('click', () => {
+        hideAlert();
+        callback!();
+      });
+    } else if (restart) {
+      restart.hidden = true;
+    }
+
     newOkBtn.addEventListener('click', () => {
       hideAlert();
-      if (callback) callback();
+      if (callback && !keepFiles) callback();
     });
   }
 };
