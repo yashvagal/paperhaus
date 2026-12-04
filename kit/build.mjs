@@ -11,8 +11,18 @@
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
-  existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, rmSync,
-  readdirSync, statSync, openSync, readSync, closeSync, cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+  copyFileSync,
+  rmSync,
+  readdirSync,
+  statSync,
+  openSync,
+  readSync,
+  closeSync,
+  cpSync,
 } from 'node:fs';
 import { join, dirname, basename, extname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,7 +51,9 @@ const fail = (msg) => {
   throw new KitError(msg);
 };
 process.on('uncaughtException', (err) => {
-  console.error(err instanceof KitError ? `\n[phase0-kit] ERROR: ${err.message}\n` : err);
+  console.error(
+    err instanceof KitError ? `\n[phase0-kit] ERROR: ${err.message}\n` : err
+  );
   process.exit(1);
 });
 
@@ -66,10 +78,14 @@ function loadKitEnv() {
   }
   if (!env.BRAND_NAME) fail('BRAND_NAME is empty in kit/kit.env');
   if (!env.SOURCE_URL || env.SOURCE_URL.includes('YOUR-GITHUB-USERNAME')) {
-    log('WARNING: SOURCE_URL in kit/kit.env is still the placeholder. Set it to your fork so the account menu links to your source code.');
+    log(
+      'WARNING: SOURCE_URL in kit/kit.env is still the placeholder. Set it to your fork so the account menu links to your source code.'
+    );
   }
   env.OCR_LANGUAGES = (env.OCR_LANGUAGES || 'eng')
-    .split(',').map((s) => s.trim()).filter(Boolean);
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
   return env;
 }
 
@@ -79,11 +95,19 @@ function readVersions() {
   const cdn = readFileSync(join(ROOT, 'src/js/const/cdn-version.ts'), 'utf8');
   const pick = (re, src, what) => {
     const m = src.match(re);
-    if (!m) fail(`Could not read the ${what} version from BentoPDF's source. Upstream may have moved it; check kit/build.mjs readVersions().`);
+    if (!m)
+      fail(
+        `Could not read the ${what} version from BentoPDF's source. Upstream may have moved it; check kit/build.mjs readVersions().`
+      );
     return m[1];
   };
-  const provider = readFileSync(join(ROOT, 'src/js/utils/wasm-provider.ts'), 'utf8');
-  const lock = JSON.parse(readFileSync(join(ROOT, 'package-lock.json'), 'utf8'));
+  const provider = readFileSync(
+    join(ROOT, 'src/js/utils/wasm-provider.ts'),
+    'utf8'
+  );
+  const lock = JSON.parse(
+    readFileSync(join(ROOT, 'package-lock.json'), 'utf8')
+  );
   const lockVersion = (name) => {
     const v = lock.packages?.[`node_modules/${name}`]?.version;
     if (!v) fail(`Could not find ${name} in package-lock.json`);
@@ -102,7 +126,8 @@ function readVersions() {
 
 function run(cmd, args, opts = {}) {
   const res = spawnSync(cmd, args, { stdio: 'inherit', cwd: ROOT, ...opts });
-  if (res.status !== 0) fail(`${cmd} ${args.join(' ')} exited with code ${res.status}`);
+  if (res.status !== 0)
+    fail(`${cmd} ${args.join(' ')} exited with code ${res.status}`);
 }
 
 function npmPack(spec) {
@@ -113,10 +138,25 @@ function npmPack(spec) {
     const file = join(CACHE, 'tgz', readFileSync(marker, 'utf8').trim());
     if (existsSync(file)) return file;
   }
-  const out = execFileSync('npm', ['pack', spec, '--pack-destination', join(CACHE, 'tgz'), '--json', '--silent'], {
-    cwd: CACHE, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'],
-  });
-  const name = JSON.parse(out)[0].filename.replace(/^@/, '').replace(/\//g, '-');
+  const out = execFileSync(
+    'npm',
+    [
+      'pack',
+      spec,
+      '--pack-destination',
+      join(CACHE, 'tgz'),
+      '--json',
+      '--silent',
+    ],
+    {
+      cwd: CACHE,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'inherit'],
+    }
+  );
+  const name = JSON.parse(out)[0]
+    .filename.replace(/^@/, '')
+    .replace(/\//g, '-');
   writeFileSync(marker, name);
   return join(CACHE, 'tgz', name);
 }
@@ -133,7 +173,9 @@ function extract(tgz) {
 function download(url, dest) {
   if (existsSync(dest) && statSync(dest).size > 0) return;
   mkdirSync(dirname(dest), { recursive: true });
-  const res = spawnSync('curl', ['-fsSL', '--retry', '3', '-o', dest, url], { stdio: 'inherit' });
+  const res = spawnSync('curl', ['-fsSL', '--retry', '3', '-o', dest, url], {
+    stdio: 'inherit',
+  });
   if (res.status !== 0) {
     rmSync(dest, { force: true });
     fail(`Download failed: ${url}`);
@@ -144,7 +186,8 @@ function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
     const s = statSync(p);
-    if (s.isDirectory()) walk(p, out); else out.push({ path: p, size: s.size });
+    if (s.isDirectory()) walk(p, out);
+    else out.push({ path: p, size: s.size });
   }
   return out;
 }
@@ -163,49 +206,92 @@ function engineUrls(v) {
 }
 
 function fetchEngines(v, env, urls) {
-  log('Fetching engines from the npm registry (cached after the first build)...');
+  log(
+    'Fetching engines from the npm registry (cached after the first build)...'
+  );
   const target = (p) => join(DIST, p.replace(/^\//, ''));
   installKitToolAssets(target);
 
-  cpSync(extract(npmPack(`@bentopdf/pymupdf-wasm@${v.pymupdf}`)), target(urls.pymupdf), { recursive: true });
+  cpSync(
+    extract(npmPack(`@bentopdf/pymupdf-wasm@${v.pymupdf}`)),
+    target(urls.pymupdf),
+    { recursive: true }
+  );
 
   const gs = extract(npmPack(`@bentopdf/gs-wasm@${v.ghostscript}`));
-  cpSync(existsSync(join(gs, 'assets')) ? join(gs, 'assets') : gs, target(urls.gs), { recursive: true });
+  cpSync(
+    existsSync(join(gs, 'assets')) ? join(gs, 'assets') : gs,
+    target(urls.gs),
+    { recursive: true }
+  );
 
   const cpdf = extract(npmPack(`coherentpdf@${v.cpdf}`));
-  cpSync(existsSync(join(cpdf, 'dist')) ? join(cpdf, 'dist') : cpdf, target(urls.cpdf), { recursive: true });
+  cpSync(
+    existsSync(join(cpdf, 'dist')) ? join(cpdf, 'dist') : cpdf,
+    target(urls.cpdf),
+    { recursive: true }
+  );
 
   const ocr = target(urls.ocr);
   mkdirSync(join(ocr, 'lang-data'), { recursive: true });
-  copyFileSync(join(extract(npmPack(`tesseract.js@${v.tesseract}`)), 'dist', 'worker.min.js'), join(ocr, 'worker.min.js'));
-  cpSync(extract(npmPack(`tesseract.js-core@${v.tesseractCore}`)), join(ocr, 'core'), { recursive: true });
+  copyFileSync(
+    join(
+      extract(npmPack(`tesseract.js@${v.tesseract}`)),
+      'dist',
+      'worker.min.js'
+    ),
+    join(ocr, 'worker.min.js')
+  );
+  cpSync(
+    extract(npmPack(`tesseract.js-core@${v.tesseractCore}`)),
+    join(ocr, 'core'),
+    { recursive: true }
+  );
 
   for (const lang of env.OCR_LANGUAGES) {
     const pkg = extract(npmPack(`@tesseract.js-data/${lang}@1.0.0`));
     const file = join(pkg, '4.0.0_best_int', `${lang}.traineddata.gz`);
-    if (!existsSync(file)) fail(`OCR language "${lang}" not found. Check OCR_LANGUAGES in kit/kit.env.`);
+    if (!existsSync(file))
+      fail(
+        `OCR language "${lang}" not found. Check OCR_LANGUAGES in kit/kit.env.`
+      );
     copyFileSync(file, join(ocr, 'lang-data', `${lang}.traineddata.gz`));
   }
 
   // OCR text-layer fonts: same selection logic as BentoPDF's offline-bundle script,
   // fetched from GitHub (the githack links in BentoPDF mirror GitHub raw files).
-  const mapping = readFileSync(join(ROOT, 'src/js/config/font-mappings.ts'), 'utf8');
-  const [langSection, fontSection = ''] = mapping.split('export const fontFamilyToUrl');
+  const mapping = readFileSync(
+    join(ROOT, 'src/js/config/font-mappings.ts'),
+    'utf8'
+  );
+  const [langSection, fontSection = ''] = mapping.split(
+    'export const fontFamilyToUrl'
+  );
   const langToFamily = {};
-  for (const m of langSection.matchAll(/^\s*([a-z_]+):\s*'([^']+)',/gm)) langToFamily[m[1]] = m[2];
+  for (const m of langSection.matchAll(/^\s*([a-z_]+):\s*'([^']+)',/gm))
+    langToFamily[m[1]] = m[2];
   const familyToUrl = {};
-  for (const m of fontSection.matchAll(/^\s*'([^']+)':\s*\n?\s*'([^']+)',/gm)) familyToUrl[m[1]] = m[2];
-  const families = new Set(['Noto Sans', ...env.OCR_LANGUAGES.map((l) => langToFamily[l] || 'Noto Sans')]);
+  for (const m of fontSection.matchAll(/^\s*'([^']+)':\s*\n?\s*'([^']+)',/gm))
+    familyToUrl[m[1]] = m[2];
+  const families = new Set([
+    'Noto Sans',
+    ...env.OCR_LANGUAGES.map((l) => langToFamily[l] || 'Noto Sans'),
+  ]);
   for (const family of families) {
     const url = familyToUrl[family] || familyToUrl['Noto Sans'];
     if (!url) fail(`No font URL found for ${family} in font-mappings.ts`);
-    const githubUrl = url.replace('https://rawcdn.githack.com/', 'https://raw.githubusercontent.com/');
+    const githubUrl = url.replace(
+      'https://rawcdn.githack.com/',
+      'https://raw.githubusercontent.com/'
+    );
     const cached = join(CACHE, 'fonts', basename(url));
     download(githubUrl, cached);
     mkdirSync(join(ocr, 'fonts'), { recursive: true });
     copyFileSync(cached, join(ocr, 'fonts', basename(url)));
   }
-  log(`Engines ready: PyMuPDF ${v.pymupdf}, Ghostscript ${v.ghostscript}, CoherentPDF ${v.cpdf}, Tesseract ${v.tesseract}, OCR: ${env.OCR_LANGUAGES.join(', ')}`);
+  log(
+    `Engines ready: PyMuPDF ${v.pymupdf}, Ghostscript ${v.ghostscript}, CoherentPDF ${v.cpdf}, Tesseract ${v.tesseract}, OCR: ${env.OCR_LANGUAGES.join(', ')}`
+  );
 }
 
 // ---------------------------------------------------------------- source patch
@@ -216,7 +302,8 @@ function fetchEngines(v, env, urls) {
 const LOADER = join(ROOT, 'src/js/utils/libreoffice-loader.ts');
 // The fetch at the start of fetchAsDecompressedUrl(), from the request up to reading the
 // body. Matched loosely, so wording changes in BentoPDF's error message don't break it.
-const LOADER_ANCHOR = /  const response = await fetch\(url\);\n[\s\S]{0,600}?\n  let blob = await response\.blob\(\);/;
+const LOADER_ANCHOR =
+  / {2}const response = await fetch\(url\);\n[\s\S]{0,600}?\n {2}let blob = await response\.blob\(\);/;
 const LOADER_REPLACEMENT = `  // [phase0-kit] reassemble files split to fit Cloudflare Pages' 25 MiB limit
   let blob: Blob;
   let manifest: { parts: string[] } | null = null;
@@ -248,10 +335,35 @@ function patchLoader() {
   const src = readFileSync(LOADER, 'utf8');
   if (src.includes('[phase0-kit]')) return src; // already patched (interrupted earlier run)
   if (!LOADER_ANCHOR.test(src)) {
-    fail('BentoPDF changed src/js/utils/libreoffice-loader.ts, so the kit cannot patch it. Office conversion needs that patch on Cloudflare Pages. Update LOADER_ANCHOR in kit/build.mjs to match the new code.');
+    fail(
+      'BentoPDF changed src/js/utils/libreoffice-loader.ts, so the kit cannot patch it. Office conversion needs that patch on Cloudflare Pages. Update LOADER_ANCHOR in kit/build.mjs to match the new code.'
+    );
   }
-  writeFileSync(LOADER, src.replace(LOADER_ANCHOR, () => LOADER_REPLACEMENT));
+  writeFileSync(
+    LOADER,
+    src.replace(LOADER_ANCHOR, () => LOADER_REPLACEMENT)
+  );
   log('Patched the LibreOffice loader to reassemble split files (temporary).');
+  return src;
+}
+
+// BentoPDF 2.8.12 gave its simple-mode home page (simple-index.html, which becomes
+// Paperhaus's home) its dark landing styles: landing.css plus class "lp" on <body>.
+// Paperhaus's home has its own design, so both are taken out for the build (temporary).
+// If BentoPDF drops them again, nothing is changed.
+const SIMPLE_HOME = join(ROOT, 'simple-index.html');
+const LANDING_CSS_LINK =
+  /\n[ \t]*<link href="src\/css\/landing\.css" rel="stylesheet" \/>/;
+const LANDING_BODY_CLASS = /<body class="lp ([^"]*)"/;
+
+function patchSimpleHome() {
+  const src = readFileSync(SIMPLE_HOME, 'utf8');
+  const out = src
+    .replace(LANDING_CSS_LINK, '')
+    .replace(LANDING_BODY_CLASS, '<body class="$1"');
+  if (out === src) return null;
+  writeFileSync(SIMPLE_HOME, out);
+  log("Took BentoPDF's landing styles off the home page (temporary).");
   return src;
 }
 
@@ -383,7 +495,13 @@ const categoryAnchor = (name) => `    name: '${name}',\n    tools: [\n`;
 const MORE_TOOL = {
   name: 'PowerPoint, HTML, Redact, Summarize, Translate',
   dir: join(KIT, 'tools', 'more'),
-  pages: ['pdf-to-powerpoint', 'html-to-pdf', 'redact-pdf', 'summarize-pdf', 'translate-pdf'],
+  pages: [
+    'pdf-to-powerpoint',
+    'html-to-pdf',
+    'redact-pdf',
+    'summarize-pdf',
+    'translate-pdf',
+  ],
   files: [
     ['pdf-to-powerpoint.html', 'src/pages/pdf-to-powerpoint.html'],
     ['html-to-pdf.html', 'src/pages/html-to-pdf.html'],
@@ -400,10 +518,42 @@ const MORE_TOOL = {
   ],
   // [where, what]: each entry goes first in that existing category.
   inserts: [
-    ['Popular Tools', entry('redact-pdf', 'Redact PDF', 'ph-eraser', 'Black out words, numbers and areas for good.')],
-    ['Convert from PDF', entry('pdf-to-powerpoint', 'PDF to PowerPoint', 'ph-presentation-chart', 'Each page as a slide, with editable text or as pictures.')],
-    ['Convert to PDF', entry('html-to-pdf', 'HTML to PDF', 'ph-file-html', 'Turn a web page or an HTML file into a PDF.')],
-    ['Secure PDF', entry('redact-pdf', 'Redact PDF', 'ph-eraser', 'Find and black out names, emails, numbers and areas for good.')],
+    [
+      'Popular Tools',
+      entry(
+        'redact-pdf',
+        'Redact PDF',
+        'ph-eraser',
+        'Black out words, numbers and areas for good.'
+      ),
+    ],
+    [
+      'Convert from PDF',
+      entry(
+        'pdf-to-powerpoint',
+        'PDF to PowerPoint',
+        'ph-presentation-chart',
+        'Each page as a slide, with editable text or as pictures.'
+      ),
+    ],
+    [
+      'Convert to PDF',
+      entry(
+        'html-to-pdf',
+        'HTML to PDF',
+        'ph-file-html',
+        'Turn a web page or an HTML file into a PDF.'
+      ),
+    ],
+    [
+      'Secure PDF',
+      entry(
+        'redact-pdf',
+        'Redact PDF',
+        'ph-eraser',
+        'Find and black out names, emails, numbers and areas for good.'
+      ),
+    ],
   ],
   // A category of its own, before Edit & Annotate.
   category: `  {
@@ -417,14 +567,36 @@ ${entry('summarize-pdf', 'Summarize PDF', 'ph-sparkle', 'Key points of a PDF, wr
 };
 
 // Pictures, video, Office files, ZIP and QR codes (kit/tools/shrink), all on the device.
-const SHRINK_PAGES = ['compress-image', 'resize-image', 'convert-image', 'remove-photo-info', 'compress-office', 'compress-video', 'zip-files', 'qr-code'];
+const SHRINK_PAGES = [
+  'compress-image',
+  'resize-image',
+  'convert-image',
+  'remove-photo-info',
+  'compress-office',
+  'compress-video',
+  'zip-files',
+  'qr-code',
+];
 const SHRINK_TOOL = {
   name: 'Images, video, Office, ZIP and QR',
   dir: join(KIT, 'tools', 'shrink'),
   pages: SHRINK_PAGES,
   files: [
     ...SHRINK_PAGES.map((p) => [`${p}.html`, `src/pages/${p}.html`]),
-    ...['shrink-common.ts', 'shrink.css', 'upng.d.ts', 'photo-meta.ts', 'compress-image-page.ts', 'resize-image-page.ts', 'convert-image-page.ts', 'photo-info-page.ts', 'office-page.ts', 'video-page.ts', 'zip-page.ts', 'qr-page.ts'].map((f) => [f, `src/js/logic/kit-shrink/${f}`]),
+    ...[
+      'shrink-common.ts',
+      'shrink.css',
+      'upng.d.ts',
+      'photo-meta.ts',
+      'compress-image-page.ts',
+      'resize-image-page.ts',
+      'convert-image-page.ts',
+      'photo-info-page.ts',
+      'office-page.ts',
+      'video-page.ts',
+      'zip-page.ts',
+      'qr-page.ts',
+    ].map((f) => [f, `src/js/logic/kit-shrink/${f}`]),
   ],
   category: `  {
     name: 'Make files smaller',
@@ -442,7 +614,12 @@ ${entry('convert-image', 'Convert Images', 'ph-swap', 'HEIC to JPG, WebP to JPG,
 ${entry('qr-code', 'QR Code Generator', 'ph-qr-code', 'QR codes for links, Wi-Fi, contacts, email and phone.')}${entry('zip-files', 'ZIP Files', 'ph-file-zip', 'Put files in a ZIP, or open one and take files out.')}    ],
   },
 `,
-  packages: ['upng-js@2.1.0', 'qrcode@1.5.4', '@types/qrcode@1.5.5', 'mediabunny@1.65.2'],
+  packages: [
+    'upng-js@2.1.0',
+    'qrcode@1.5.4',
+    '@types/qrcode@1.5.5',
+    'mediabunny@1.65.2',
+  ],
 };
 
 const VITE_CONFIG = join(ROOT, 'vite.config.ts');
@@ -457,7 +634,13 @@ const KIT_TOOLS = [
   DOCS_TOOL,
   SHRINK_TOOL,
 ];
-const KIT_LOGIC_DIRS = ['src/js/logic/kit-scan', 'src/js/logic/kit-esign', 'src/js/logic/kit-more', 'src/js/logic/kit-docs', 'src/js/logic/kit-shrink'];
+const KIT_LOGIC_DIRS = [
+  'src/js/logic/kit-scan',
+  'src/js/logic/kit-esign',
+  'src/js/logic/kit-more',
+  'src/js/logic/kit-docs',
+  'src/js/logic/kit-shrink',
+];
 
 // The search box on every page (kit/tools/pin/flow.js) reads /tools-index.json: each tool's
 // page, name, words and icon, taken from the tool list as built (BentoPDF's plus the kit's).
@@ -470,13 +653,21 @@ function toolIndex(src) {
   const heads = [];
   const hr = /name:\s*'((?:[^'\\]|\\.)*)',\s*tools:\s*\[/g;
   let h;
-  while ((h = hr.exec(src))) heads.push([h.index, h[1].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')]);
+  while ((h = hr.exec(src)))
+    heads.push([
+      h.index,
+      h[1]
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, ''),
+    ]);
   const catAt = (i) => {
     let c = '';
     for (const [at, slug] of heads) if (at < i) c = slug;
     return c;
   };
-  const re = /href:\s*import\.meta\.env\.BASE_URL\s*\+\s*'([^']+)',\s*name:\s*'((?:[^'\\]|\\.)*)',\s*icon:\s*'([^']+)',\s*subtitle:\s*'((?:[^'\\]|\\.)*)'/g;
+  const re =
+    /href:\s*import\.meta\.env\.BASE_URL\s*\+\s*'([^']+)',\s*name:\s*'((?:[^'\\]|\\.)*)',\s*icon:\s*'([^']+)',\s*subtitle:\s*'((?:[^'\\]|\\.)*)'/g;
   let m;
   while ((m = re.exec(src))) {
     const [, href, name, icon, sub] = m;
@@ -486,7 +677,13 @@ function toolIndex(src) {
       if (cat && !t.cats.includes(cat)) t.cats.push(cat);
       continue;
     }
-    const t = { href, name: name.replace(/\\'/g, "'"), icon, sub: sub.replace(/\\'/g, "'"), cats: cat ? [cat] : [] };
+    const t = {
+      href,
+      name: name.replace(/\\'/g, "'"),
+      icon,
+      sub: sub.replace(/\\'/g, "'"),
+      cats: cat ? [cat] : [],
+    };
     byHref.set(href, t);
     out.push(t);
   }
@@ -499,11 +696,16 @@ function installKitTools() {
   const undo = () => {
     writeFileSync(VITE_CONFIG, vite);
     writeFileSync(TOOLS_CONFIG, tools);
-    for (const tool of KIT_TOOLS) for (const [, dest] of tool.files) rmSync(join(ROOT, dest), { force: true });
-    for (const d of KIT_LOGIC_DIRS) rmSync(join(ROOT, d), { recursive: true, force: true });
+    for (const tool of KIT_TOOLS)
+      for (const [, dest] of tool.files)
+        rmSync(join(ROOT, dest), { force: true });
+    for (const d of KIT_LOGIC_DIRS)
+      rmSync(join(ROOT, d), { recursive: true, force: true });
   };
   if (vite.includes('[phase0-kit]') || tools.includes('[phase0-kit]')) {
-    fail('vite.config.ts or tools.ts still holds changes from an interrupted build. Restore them with: git checkout -- vite.config.ts src/js/config/tools.ts');
+    fail(
+      'vite.config.ts or tools.ts still holds changes from an interrupted build. Restore them with: git checkout -- vite.config.ts src/js/config/tools.ts'
+    );
   }
   for (const [anchor, src, what] of [
     [VITE_ANCHOR, vite, 'vite.config.ts'],
@@ -511,14 +713,23 @@ function installKitTools() {
     [CATEGORY_ANCHOR, tools, 'src/js/config/tools.ts'],
     [SIGN_PDF_ENTRY, tools, 'src/js/config/tools.ts (Sign PDF entry)'],
     [MULTI_TOOL_ENTRY, tools, 'src/js/config/tools.ts (PDF Multi Tool entry)'],
-    ...MORE_TOOL.inserts.map(([cat]) => [categoryAnchor(cat), tools, `src/js/config/tools.ts (${cat} category)`]),
+    ...MORE_TOOL.inserts.map(([cat]) => [
+      categoryAnchor(cat),
+      tools,
+      `src/js/config/tools.ts (${cat} category)`,
+    ]),
   ]) {
-    if (!src.includes(anchor)) fail(`BentoPDF changed ${what}, so the kit cannot add its tools. Update the anchors in kit/build.mjs (installKitTools).`);
+    if (!src.includes(anchor))
+      fail(
+        `BentoPDF changed ${what}, so the kit cannot add its tools. Update the anchors in kit/build.mjs (installKitTools).`
+      );
   }
   for (const tool of KIT_TOOLS) {
     for (const page of tool.pages) {
       if (existsSync(join(ROOT, 'src/pages', `${page}.html`))) {
-        fail(`BentoPDF now has its own src/pages/${page}.html. Rename the kit's ${tool.name} page in kit/build.mjs.`);
+        fail(
+          `BentoPDF now has its own src/pages/${page}.html. Rename the kit's ${tool.name} page in kit/build.mjs.`
+        );
       }
     }
   }
@@ -530,25 +741,45 @@ function installKitTools() {
     }
   }
   const inputs = KIT_TOOLS.flatMap((t) => t.pages)
-    .map((page) => `          '${page}': resolve(__dirname, 'src/pages/${page}.html'),\n`)
+    .map(
+      (page) =>
+        `          '${page}': resolve(__dirname, 'src/pages/${page}.html'),\n`
+    )
     .join('');
-  writeFileSync(VITE_CONFIG, vite.replace(VITE_ANCHOR,
-    `${VITE_ANCHOR}          // [phase0-kit] Paperhaus tools (temporary)\n${inputs}`));
+  writeFileSync(
+    VITE_CONFIG,
+    vite.replace(
+      VITE_ANCHOR,
+      `${VITE_ANCHOR}          // [phase0-kit] Paperhaus tools (temporary)\n${inputs}`
+    )
+  );
   let next = tools
-    .replace(POPULAR_ANCHOR, `${POPULAR_ANCHOR}      // [phase0-kit]\n${SCAN_TOOL.popular}`)
-    .replace(CATEGORY_ANCHOR, `  // [phase0-kit]\n${SCAN_TOOL.category}${MORE_TOOL.category}${SHRINK_TOOL.category}${CATEGORY_ANCHOR}`)
-    .replaceAll(SIGN_PDF_ENTRY, `      // [phase0-kit]\n${ESIGN_TOOL.replacesSignPdf}`)
+    .replace(
+      POPULAR_ANCHOR,
+      `${POPULAR_ANCHOR}      // [phase0-kit]\n${SCAN_TOOL.popular}`
+    )
+    .replace(
+      CATEGORY_ANCHOR,
+      `  // [phase0-kit]\n${SCAN_TOOL.category}${MORE_TOOL.category}${SHRINK_TOOL.category}${CATEGORY_ANCHOR}`
+    )
+    .replaceAll(
+      SIGN_PDF_ENTRY,
+      `      // [phase0-kit]\n${ESIGN_TOOL.replacesSignPdf}`
+    )
     .replaceAll(MULTI_TOOL_ENTRY, PAGES_ENTRY);
   for (const [cat, item] of MORE_TOOL.inserts) {
     const a = categoryAnchor(cat);
     // In Popular Tools, Scan stays first.
-    if (cat === 'Popular Tools') next = next.replace(SCAN_TOOL.popular, `${SCAN_TOOL.popular}${item}`);
+    if (cat === 'Popular Tools')
+      next = next.replace(SCAN_TOOL.popular, `${SCAN_TOOL.popular}${item}`);
     else next = next.replace(a, `${a}      // [phase0-kit]\n${item}`);
   }
   writeFileSync(TOOLS_CONFIG, next);
   TOOL_INDEX = toolIndex(next);
   ensureKitPackages();
-  log(`Added the Paperhaus tools (temporary): ${KIT_TOOLS.map((t) => t.name).join(', ')}.`);
+  log(
+    `Added the Paperhaus tools (temporary): ${KIT_TOOLS.map((t) => t.name).join(', ')}.`
+  );
   return undo;
 }
 
@@ -562,7 +793,14 @@ function ensureKitPackages() {
   // All of them in one go: npm drops packages it doesn't know about on every --no-save install.
   const all = KIT_TOOLS.flatMap((t) => t.packages || []);
   log(`Installing for the Paperhaus tools: ${all.join(', ')}`);
-  run('npm', ['install', '--no-save', '--no-audit', '--no-fund', '--ignore-scripts', ...all]);
+  run('npm', [
+    'install',
+    '--no-save',
+    '--no-audit',
+    '--no-fund',
+    '--ignore-scripts',
+    ...all,
+  ]);
 }
 
 function installKitToolAssets(target) {
@@ -597,7 +835,9 @@ function splitLargeFiles() {
     }
     writeFileSync(`${path}.parts.json`, JSON.stringify({ parts, bytes: size }));
     rmSync(path);
-    log(`Split ${relative(DIST, path)} (${(size / 1048576).toFixed(1)} MB) into ${parts.length} parts.`);
+    log(
+      `Split ${relative(DIST, path)} (${(size / 1048576).toFixed(1)} MB) into ${parts.length} parts.`
+    );
   }
 }
 
@@ -619,20 +859,27 @@ function writeHeaders() {
   ].join('; ');
 
   const rules = [
-    ['/*', {
-      'Content-Security-Policy': csp,
-      'Cross-Origin-Opener-Policy': 'same-origin',
-      'Cross-Origin-Embedder-Policy': 'credentialless',
-      'Cross-Origin-Resource-Policy': 'same-origin',
-      'X-Frame-Options': 'SAMEORIGIN',
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer',
-      // camera=(self): the Scan tool uses the camera, on this site only.
-      'Permissions-Policy': 'geolocation=(), camera=(self), microphone=(), payment=(), usb=(), interest-cohort=()',
-      'X-Robots-Tag': 'noindex, nofollow',
-      'Speculation-Rules': '"/speculationrules.json"',
-    }],
-    ['/speculationrules.json', { 'Content-Type': 'application/speculationrules+json' }],
+    [
+      '/*',
+      {
+        'Content-Security-Policy': csp,
+        'Cross-Origin-Opener-Policy': 'same-origin',
+        'Cross-Origin-Embedder-Policy': 'credentialless',
+        'Cross-Origin-Resource-Policy': 'same-origin',
+        'X-Frame-Options': 'SAMEORIGIN',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'no-referrer',
+        // camera=(self): the Scan tool uses the camera, on this site only.
+        'Permissions-Policy':
+          'geolocation=(), camera=(self), microphone=(), payment=(), usb=(), interest-cohort=()',
+        'X-Robots-Tag': 'noindex, nofollow',
+        'Speculation-Rules': '"/speculationrules.json"',
+      },
+    ],
+    [
+      '/speculationrules.json',
+      { 'Content-Type': 'application/speculationrules+json' },
+    ],
     ['/wasm/*', { 'Cache-Control': 'public, max-age=31536000, immutable' }],
     ['/assets/*', { 'Cache-Control': 'public, max-age=31536000, immutable' }],
     ['/libreoffice-wasm/*', { 'Cache-Control': 'public, max-age=604800' }],
@@ -643,23 +890,50 @@ function writeHeaders() {
   for (const [path, headers] of rules) {
     text += `${path}\n`;
     for (const [k, v] of Object.entries(headers)) {
-      if (v.length > 2000) fail(`Header ${k} is over Cloudflare's 2,000-character limit.`);
+      if (v.length > 2000)
+        fail(`Header ${k} is over Cloudflare's 2,000-character limit.`);
       text += `  ${k}: ${v}\n`;
     }
     text += '\n';
   }
   writeFileSync(join(DIST, '_headers'), text);
-  writeFileSync(join(DIST, 'robots.txt'), 'User-agent: *\nAllow: /about\nAllow: /privacy\nAllow: /googlecf5f1722fa136511.html\nDisallow: /\n');
+  writeFileSync(
+    join(DIST, 'robots.txt'),
+    'User-agent: *\nAllow: /about\nAllow: /privacy\nAllow: /googlecf5f1722fa136511.html\nDisallow: /\n'
+  );
   // Only the e-sign API runs as a Pages Function. Every other request is served as a
   // plain file, so it never counts toward the free plan's daily Functions requests.
-  writeFileSync(join(DIST, '_routes.json'), JSON.stringify({ version: 1, include: ['/api/*', '/googlecf5f1722fa136511.html', '/people', '/people.html', '/people.js'], exclude: [] }, null, 2) + '\n');
+  writeFileSync(
+    join(DIST, '_routes.json'),
+    JSON.stringify(
+      {
+        version: 1,
+        include: [
+          '/api/*',
+          '/googlecf5f1722fa136511.html',
+          '/people',
+          '/people.html',
+          '/people.js',
+        ],
+        exclude: [],
+      },
+      null,
+      2
+    ) + '\n'
+  );
 }
 
 // The Paperhaus look. kit/theme/base.css is the shared engine; each direction in
 // kit/theme/<name>/ adds theme.css (tokens and signature touches) and logo.svg.
 // The two are joined into one stylesheet and linked into every page after
 // BentoPDF's own styles. Embedded viewers and engines are left alone.
-const THEME_SKIP = new Set(['wasm', 'libreoffice-wasm', 'pdfjs-viewer', 'pdfjs-annotation-viewer', 'kit-theme']);
+const THEME_SKIP = new Set([
+  'wasm',
+  'libreoffice-wasm',
+  'pdfjs-viewer',
+  'pdfjs-annotation-viewer',
+  'kit-theme',
+]);
 const THEME_MARK = 'data-paperhaus-theme';
 const DEFAULT_THEME = 'soft';
 
@@ -684,13 +958,24 @@ const BRAND = join(KIT, 'brand');
 function brandAssets(env, bg) {
   if (!existsSync(join(DIST, 'images'))) return;
   const logo = resolveLogo(env);
-  if (extname(logo) === '.svg') copyFileSync(logo, join(DIST, 'images', 'brand-logo.svg'));
+  if (extname(logo) === '.svg')
+    copyFileSync(logo, join(DIST, 'images', 'brand-logo.svg'));
   // A custom BRAND_LOGO also becomes the tab icon; otherwise the brand favicon is used.
-  copyFileSync(env.BRAND_LOGO && extname(logo) === '.svg' ? logo : join(BRAND, 'paperhaus-favicon.svg'), join(DIST, 'images', 'favicon.svg'));
+  copyFileSync(
+    env.BRAND_LOGO && extname(logo) === '.svg'
+      ? logo
+      : join(BRAND, 'paperhaus-favicon.svg'),
+    join(DIST, 'images', 'favicon.svg')
+  );
   brandWebApp(env, bg);
 }
 
-const escapeHtml = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const escapeHtml = (t) =>
+  t
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 // *word* in kit.env copy becomes the italic accent word.
 const withEm = (t) => escapeHtml(t).replace(/\*([^*]+)\*/g, '<em>$1</em>');
 
@@ -698,36 +983,86 @@ const withEm = (t) => escapeHtml(t).replace(/\*([^*]+)\*/g, '<em>$1</em>');
 // files and pinned tools, written into BentoPDF's header block. kit/tools/pin/home.js
 // makes it work; the full tool list stays below it under "All tools".
 const HOME_TASKS = [
-  ['request-signatures.html', 'pen', 'Sign', 'Sign it yourself, or send it to others to sign.'],
-  ['#edit', 'pencil', 'Edit', 'Change text, add images, notes or highlights, fill in forms.'],
-  ['pdf-multi-tool.html', 'stapler', 'Combine or split', 'Merge files, reorder, rotate, delete or pull out pages.'],
-  ['#convert', 'copier', 'Convert', 'Turn Word, Excel, PowerPoint or photos into PDF, and back.'],
-  ['#smaller', 'press', 'Make smaller', 'Shrink PDFs, photos, videos and Office files.'],
-  ['#secure', 'lock', 'Protect', 'Add a password, or black out private details.'],
-  ['scan-document.html', 'camera', 'Scan', 'Take photos of paper pages and get a clean PDF.'],
-  ['#ai', 'lens', 'Summarize or translate', 'Get a summary, translate it, or find text in a scan.'],
+  [
+    'request-signatures.html',
+    'pen',
+    'Sign',
+    'Sign it yourself, or send it to others to sign.',
+  ],
+  [
+    '#edit',
+    'pencil',
+    'Edit',
+    'Change text, add images, notes or highlights, fill in forms.',
+  ],
+  [
+    'pdf-multi-tool.html',
+    'stapler',
+    'Combine or split',
+    'Merge files, reorder, rotate, delete or pull out pages.',
+  ],
+  [
+    '#convert',
+    'copier',
+    'Convert',
+    'Turn Word, Excel, PowerPoint or photos into PDF, and back.',
+  ],
+  [
+    '#smaller',
+    'press',
+    'Make smaller',
+    'Shrink PDFs, photos, videos and Office files.',
+  ],
+  [
+    '#secure',
+    'lock',
+    'Protect',
+    'Add a password, or black out private details.',
+  ],
+  [
+    'scan-document.html',
+    'camera',
+    'Scan',
+    'Take photos of paper pages and get a clean PDF.',
+  ],
+  [
+    '#ai',
+    'lens',
+    'Summarize or translate',
+    'Get a summary, translate it, or find text in a scan.',
+  ],
 ];
 
 // Each task is an office object on the desk. Drawn here, no outside artwork.
 const DESK_OBJECTS = {
   pen: '<g transform="rotate(-28 60 40)"><rect x="18" y="34" width="70" height="12" rx="6" fill="#1f2a44"/><rect x="62" y="34" width="8" height="12" fill="#c9a24b"/><path d="M88 34 L104 40 L88 46 Z" fill="#c9a24b"/><path d="M98 38.2 L104 40 L98 41.8 Z" fill="#2b2b2b"/><rect x="22" y="31" width="30" height="3" rx="1.5" fill="#c9a24b"/></g><path d="M14 68 c8 -10 14 6 22 -2 s10 -8 16 0 s8 4 14 -3" fill="none" stroke="#1f2a44" stroke-width="2.4" stroke-linecap="round"/>',
-  pencil: '<g transform="rotate(-24 60 40)"><rect x="16" y="33" width="72" height="14" fill="#f2b736"/><rect x="16" y="33" width="72" height="4.5" fill="#f7cd62"/><rect x="8" y="33" width="10" height="14" rx="3" fill="#e57b7b"/><rect x="16" y="33" width="6" height="14" fill="#b8b8b8"/><path d="M88 33 L106 40 L88 47 Z" fill="#f1d9b0"/><path d="M100 37.7 L106 40 L100 42.3 Z" fill="#333"/></g>',
-  stapler: '<rect x="14" y="58" width="92" height="9" rx="4" fill="#2d2f33"/><path d="M18 56 L98 44 Q106 43 106 50 L106 54 Q106 57 100 57 L20 60 Z" fill="#c63d2f"/><path d="M22 52 L96 40 Q104 39 104 45 L22 56 Z" fill="#e05a47"/><circle cx="24" cy="57" r="3.2" fill="#8f9399"/><rect x="88" y="59.5" width="12" height="3" rx="1" fill="#8f9399"/>',
-  copier: '<rect x="18" y="14" width="44" height="56" rx="3" fill="#ffffff" stroke="#c9c2b2" stroke-width="2"/><g fill="#c9c2b2"><rect x="25" y="24" width="30" height="3" rx="1.5"/><rect x="25" y="32" width="24" height="3" rx="1.5"/><rect x="25" y="40" width="28" height="3" rx="1.5"/></g><rect x="58" y="22" width="44" height="56" rx="3" fill="#e8f0fb" stroke="#7da0d6" stroke-width="2"/><g fill="#7da0d6"><rect x="65" y="32" width="30" height="3" rx="1.5"/><rect x="65" y="40" width="22" height="3" rx="1.5"/><rect x="65" y="48" width="26" height="3" rx="1.5"/></g><path d="M40 8 Q66 0 84 16" fill="none" stroke="#2f6fbf" stroke-width="3" stroke-linecap="round"/><path d="M84 8 L86 18 L76 18" fill="none" stroke="#2f6fbf" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
-  press: '<rect x="56" y="4" width="8" height="22" fill="#8f9399"/><rect x="40" y="4" width="40" height="6" rx="3" fill="#5c5f66"/><rect x="22" y="26" width="76" height="10" rx="2" fill="#4a4d54"/><rect x="26" y="40" width="68" height="10" fill="#ffffff" stroke="#c9c2b2" stroke-width="2"/><path d="M30 45 h60" stroke="#c9c2b2" stroke-width="2"/><rect x="22" y="54" width="76" height="10" rx="2" fill="#4a4d54"/><rect x="14" y="26" width="8" height="46" rx="2" fill="#2f3237"/><rect x="98" y="26" width="8" height="46" rx="2" fill="#2f3237"/><rect x="10" y="70" width="100" height="6" rx="3" fill="#2f3237"/>',
+  pencil:
+    '<g transform="rotate(-24 60 40)"><rect x="16" y="33" width="72" height="14" fill="#f2b736"/><rect x="16" y="33" width="72" height="4.5" fill="#f7cd62"/><rect x="8" y="33" width="10" height="14" rx="3" fill="#e57b7b"/><rect x="16" y="33" width="6" height="14" fill="#b8b8b8"/><path d="M88 33 L106 40 L88 47 Z" fill="#f1d9b0"/><path d="M100 37.7 L106 40 L100 42.3 Z" fill="#333"/></g>',
+  stapler:
+    '<rect x="14" y="58" width="92" height="9" rx="4" fill="#2d2f33"/><path d="M18 56 L98 44 Q106 43 106 50 L106 54 Q106 57 100 57 L20 60 Z" fill="#c63d2f"/><path d="M22 52 L96 40 Q104 39 104 45 L22 56 Z" fill="#e05a47"/><circle cx="24" cy="57" r="3.2" fill="#8f9399"/><rect x="88" y="59.5" width="12" height="3" rx="1" fill="#8f9399"/>',
+  copier:
+    '<rect x="18" y="14" width="44" height="56" rx="3" fill="#ffffff" stroke="#c9c2b2" stroke-width="2"/><g fill="#c9c2b2"><rect x="25" y="24" width="30" height="3" rx="1.5"/><rect x="25" y="32" width="24" height="3" rx="1.5"/><rect x="25" y="40" width="28" height="3" rx="1.5"/></g><rect x="58" y="22" width="44" height="56" rx="3" fill="#e8f0fb" stroke="#7da0d6" stroke-width="2"/><g fill="#7da0d6"><rect x="65" y="32" width="30" height="3" rx="1.5"/><rect x="65" y="40" width="22" height="3" rx="1.5"/><rect x="65" y="48" width="26" height="3" rx="1.5"/></g><path d="M40 8 Q66 0 84 16" fill="none" stroke="#2f6fbf" stroke-width="3" stroke-linecap="round"/><path d="M84 8 L86 18 L76 18" fill="none" stroke="#2f6fbf" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+  press:
+    '<rect x="56" y="4" width="8" height="22" fill="#8f9399"/><rect x="40" y="4" width="40" height="6" rx="3" fill="#5c5f66"/><rect x="22" y="26" width="76" height="10" rx="2" fill="#4a4d54"/><rect x="26" y="40" width="68" height="10" fill="#ffffff" stroke="#c9c2b2" stroke-width="2"/><path d="M30 45 h60" stroke="#c9c2b2" stroke-width="2"/><rect x="22" y="54" width="76" height="10" rx="2" fill="#4a4d54"/><rect x="14" y="26" width="8" height="46" rx="2" fill="#2f3237"/><rect x="98" y="26" width="8" height="46" rx="2" fill="#2f3237"/><rect x="10" y="70" width="100" height="6" rx="3" fill="#2f3237"/>',
   lock: '<path d="M42 38 V28 a18 18 0 0 1 36 0 V38" fill="none" stroke="#8f9399" stroke-width="7"/><rect x="32" y="36" width="56" height="40" rx="6" fill="#c9a24b"/><rect x="32" y="36" width="56" height="8" rx="4" fill="#ddb963"/><circle cx="60" cy="54" r="5" fill="#5b4614"/><rect x="58" y="56" width="4" height="10" rx="2" fill="#5b4614"/>',
-  camera: '<rect x="14" y="24" width="92" height="50" rx="8" fill="#2d2f33"/><rect x="40" y="16" width="26" height="12" rx="3" fill="#2d2f33"/><rect x="14" y="34" width="92" height="6" fill="#43464c"/><circle cx="60" cy="50" r="18" fill="#9aa3ad"/><circle cx="60" cy="50" r="13" fill="#1b2a3a"/><circle cx="55" cy="45" r="4" fill="#5d7f9e"/><rect x="88" y="28" width="10" height="5" rx="2" fill="#e9c46a"/>',
+  camera:
+    '<rect x="14" y="24" width="92" height="50" rx="8" fill="#2d2f33"/><rect x="40" y="16" width="26" height="12" rx="3" fill="#2d2f33"/><rect x="14" y="34" width="92" height="6" fill="#43464c"/><circle cx="60" cy="50" r="18" fill="#9aa3ad"/><circle cx="60" cy="50" r="13" fill="#1b2a3a"/><circle cx="55" cy="45" r="4" fill="#5d7f9e"/><rect x="88" y="28" width="10" height="5" rx="2" fill="#e9c46a"/>',
   lens: '<rect x="14" y="16" width="58" height="60" rx="3" fill="#ffffff" stroke="#c9c2b2" stroke-width="2"/><g fill="#c9c2b2"><rect x="22" y="26" width="40" height="3" rx="1.5"/><rect x="22" y="34" width="34" height="3" rx="1.5"/><rect x="22" y="42" width="38" height="3" rx="1.5"/><rect x="22" y="50" width="28" height="3" rx="1.5"/></g><circle cx="70" cy="40" r="20" fill="rgba(180,215,255,0.35)" stroke="#5c5f66" stroke-width="6"/><rect x="84" y="54" width="26" height="9" rx="4.5" transform="rotate(40 84 54)" fill="#7a4a2a"/>',
 };
 
 function homeMarkup(env) {
   const title = withEm(env.HOME_TITLE || 'What are we *working on?*');
-  const note = escapeHtml(env.HOME_NOTE || 'Tools run on your device. Recent files sync encrypted');
-  const tasks = HOME_TASKS.map(([href, object, name, sub], i) =>
-    `<a class="ph-task ph-desk-item" href="${href}" style="--n:${i}">` +
-    `<span class="ph-object"><svg viewBox="0 0 120 80" aria-hidden="true" focusable="false">${DESK_OBJECTS[object]}</svg></span>` +
-    `<span class="ph-tag"><span class="ph-task-name">${escapeHtml(name)}</span><span class="ph-task-sub">${escapeHtml(sub)}</span></span></a>`).join('');
-  return '<!--ph-header-->' +
+  const note = escapeHtml(
+    env.HOME_NOTE || 'Tools run on your device. Recent files sync encrypted'
+  );
+  const tasks = HOME_TASKS.map(
+    ([href, object, name, sub], i) =>
+      `<a class="ph-task ph-desk-item" href="${href}" style="--n:${i}">` +
+      `<span class="ph-object"><svg viewBox="0 0 120 80" aria-hidden="true" focusable="false">${DESK_OBJECTS[object]}</svg></span>` +
+      `<span class="ph-tag"><span class="ph-task-name">${escapeHtml(name)}</span><span class="ph-task-sub">${escapeHtml(sub)}</span></span></a>`
+  ).join('');
+  return (
+    '<!--ph-header-->' +
     // BentoPDF's script rewrites the header's first h2 and first p (simple mode); these
     // hidden two take that, so the real headings keep their words.
     '<h2 hidden></h2><p hidden></p>' +
@@ -753,7 +1088,8 @@ function homeMarkup(env) {
     `</div></section>` +
     `<div id="ph-hubbar" class="ph-hubbar" hidden><button type="button" id="ph-hub-back" class="ph-linkbtn"><i class="ph ph-arrow-left" aria-hidden="true"></i> Home</button><h2></h2><p></p></div>` +
     `<h2 id="all-tools" class="ph-all-title">All tools</h2>` +
-    '<!--/ph-header-->';
+    '<!--/ph-header-->'
+  );
 }
 
 function rewriteHomeHeader(env) {
@@ -765,28 +1101,37 @@ function rewriteHomeHeader(env) {
   const marked = /<!--ph-header-->[\s\S]*?<!--\/ph-header-->/;
   const original = /(<div id="tools-header"[^>]*>)([\s\S]*?)(<\/div>)/;
   if (!marked.test(html) && !original.test(html)) {
-    log('WARNING: could not find the home page header; leaving BentoPDF\'s heading in place.');
+    log(
+      "WARNING: could not find the home page header; leaving BentoPDF's heading in place."
+    );
     return;
   }
   const inner = homeMarkup(env);
   // Function replacements, so a $ in the copy is never read as a pattern.
-  const out = marked.test(html) ? html.replace(marked, () => inner) : html.replace(original, (m, open, body, close) => open + inner + close);
+  const out = marked.test(html)
+    ? html.replace(marked, () => inner)
+    : html.replace(original, (m, open, body, close) => open + inner + close);
   writeFileSync(file, out);
 }
 
 function applyTheme(env) {
   const name = themeName(env);
   if (name === 'none') {
-    log('THEME=none: keeping BentoPDF\'s default look.');
+    log("THEME=none: keeping BentoPDF's default look.");
     brandAssets(env, '#fbf1e4');
     return;
   }
   const dir = join(KIT, 'theme', name);
   if (!existsSync(join(dir, 'theme.css'))) {
-    const options = readdirSync(join(KIT, 'theme')).filter((d) => existsSync(join(KIT, 'theme', d, 'theme.css')));
+    const options = readdirSync(join(KIT, 'theme')).filter((d) =>
+      existsSync(join(KIT, 'theme', d, 'theme.css'))
+    );
     fail(`Theme "${name}" not found. Options: ${options.join(', ')}, or none.`);
   }
-  const css = readFileSync(join(KIT, 'theme', 'base.css'), 'utf8') + '\n' + readFileSync(join(dir, 'theme.css'), 'utf8');
+  const css =
+    readFileSync(join(KIT, 'theme', 'base.css'), 'utf8') +
+    '\n' +
+    readFileSync(join(dir, 'theme.css'), 'utf8');
 
   const out = join(DIST, 'kit-theme');
   rmSync(out, { recursive: true, force: true });
@@ -795,14 +1140,18 @@ function applyTheme(env) {
   writeFileSync(join(out, 'paperhaus.css'), css);
 
   // Browser chrome colour: the direction's light and dark backgrounds.
-  const bgs = [...css.matchAll(/--bg:\s*(#[0-9a-fA-F]{3,8})/g)].map((m) => m[1]);
+  const bgs = [...css.matchAll(/--bg:\s*(#[0-9a-fA-F]{3,8})/g)].map(
+    (m) => m[1]
+  );
   const light = bgs.at(-2) || bgs.at(0) || '#ffffff';
   const dark = bgs.at(-1) || light;
 
   // Cache-bust with a content hash so a restyle shows up immediately.
   let hash = 0;
-  for (let i = 0; i < css.length; i++) hash = (hash * 31 + css.charCodeAt(i)) >>> 0;
-  const tags = `<link rel="stylesheet" href="/kit-theme/paperhaus.css?v=${hash.toString(36)}" ${THEME_MARK}>` +
+  for (let i = 0; i < css.length; i++)
+    hash = (hash * 31 + css.charCodeAt(i)) >>> 0;
+  const tags =
+    `<link rel="stylesheet" href="/kit-theme/paperhaus.css?v=${hash.toString(36)}" ${THEME_MARK}>` +
     `<meta name="theme-color" media="(prefers-color-scheme: light)" content="${light}" ${THEME_MARK}>` +
     `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${dark}" ${THEME_MARK}>`;
   const strip = new RegExp(`<(?:link|meta)[^>]*${THEME_MARK}[^>]*>`, 'g');
@@ -818,9 +1167,20 @@ function applyTheme(env) {
         if (!html.includes('</head>')) continue;
         // viewport-fit=cover: the page colour reaches the screen edges, so the strip under
         // the iPhone home line matches the page instead of staying the light colour.
-        const fitted = html.replace(/<meta\s+name="viewport"\s+content="([^"]*)"/i, (m, c) =>
-          /viewport-fit/.test(c) ? m : `<meta name="viewport" content="${c}, viewport-fit=cover"`);
-        writeFileSync(p, brandTitles(fitted.replace(strip, ''), env.BRAND_NAME).replace('</head>', `${tags}</head>`));
+        const fitted = html.replace(
+          /<meta\s+name="viewport"\s+content="([^"]*)"/i,
+          (m, c) =>
+            /viewport-fit/.test(c)
+              ? m
+              : `<meta name="viewport" content="${c}, viewport-fit=cover"`
+        );
+        writeFileSync(
+          p,
+          brandTitles(fitted.replace(strip, ''), env.BRAND_NAME).replace(
+            '</head>',
+            `${tags}</head>`
+          )
+        );
         pages++;
       }
     }
@@ -845,7 +1205,8 @@ const PIN_MARK = 'data-paperhaus-pin';
 // Plain pages anyone can open (no sign-in), such as privacy.html, which Google asks for
 // before Gmail sending can be switched on. Copied as is from kit/public/.
 function writeToolIndex() {
-  if (TOOL_INDEX.length) writeFileSync(join(DIST, 'tools-index.json'), JSON.stringify(TOOL_INDEX));
+  if (TOOL_INDEX.length)
+    writeFileSync(join(DIST, 'tools-index.json'), JSON.stringify(TOOL_INDEX));
   // The desk's drawn objects, for the small picture beside each tool page's title.
   writeFileSync(join(DIST, 'desk.json'), JSON.stringify(DESK_OBJECTS));
 }
@@ -860,21 +1221,38 @@ function addPinning(env) {
   const out = join(DIST, 'kit-tools', 'pin');
   mkdirSync(out, { recursive: true });
   let hash = 0;
-  for (const f of ['pin.js', 'pin.css', 'flow.js', 'flow.css', 'home.js', 'home.css', 'shell.js', 'shell.css']) {
+  for (const f of [
+    'pin.js',
+    'pin.css',
+    'flow.js',
+    'flow.css',
+    'home.js',
+    'home.css',
+    'shell.js',
+    'shell.css',
+  ]) {
     const text = readFileSync(join(KIT, 'tools', 'pin', f), 'utf8');
-    for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+    for (let i = 0; i < text.length; i++)
+      hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
     writeFileSync(join(out, f), text);
   }
   // The tool list and desk drawings are fetched by these scripts and the service worker keeps
   // .json files cache-first, so they are fetched with the same ?v= and change it when they change.
   const data = JSON.stringify(TOOL_INDEX) + JSON.stringify(DESK_OBJECTS);
-  for (let i = 0; i < data.length; i++) hash = (hash * 31 + data.charCodeAt(i)) >>> 0;
+  for (let i = 0; i < data.length; i++)
+    hash = (hash * 31 + data.charCodeAt(i)) >>> 0;
   const v = hash.toString(36);
   const brand = escapeHtml(env.BRAND_NAME);
   // The public Paperhaus website, linked from the account menu. Only http(s) addresses.
-  const siteUrl = /^https?:\/\/[^\s"<>]+$/i.test(env.SITE_URL || '') ? env.SITE_URL.replace(/\/+$/, '') : '';
+  const siteUrl = /^https?:\/\/[^\s"<>]+$/i.test(env.SITE_URL || '')
+    ? env.SITE_URL.replace(/\/+$/, '')
+    : '';
   // The fork's source code (AGPL offer), linked from the account menu.
-  const sourceUrl = /^https?:\/\/[^\s"<>]+$/i.test(env.SOURCE_URL || '') && !env.SOURCE_URL.includes('YOUR-GITHUB-USERNAME') ? env.SOURCE_URL : '';
+  const sourceUrl =
+    /^https?:\/\/[^\s"<>]+$/i.test(env.SOURCE_URL || '') &&
+    !env.SOURCE_URL.includes('YOUR-GITHUB-USERNAME')
+      ? env.SOURCE_URL
+      : '';
   const tags =
     `<link rel="manifest" href="/site.webmanifest" crossorigin="use-credentials" ${PIN_MARK}>` +
     `<link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png" ${PIN_MARK}>` +
@@ -883,8 +1261,12 @@ function addPinning(env) {
     `<meta name="apple-mobile-web-app-title" content="${brand}" ${PIN_MARK}>` +
     `<meta name="apple-mobile-web-app-status-bar-style" content="default" ${PIN_MARK}>` +
     splashTags() +
-    (siteUrl ? `<meta name="paperhaus-site" content="${escapeHtml(siteUrl)}" ${PIN_MARK}>` : '') +
-    (sourceUrl ? `<meta name="paperhaus-source" content="${escapeHtml(sourceUrl)}" ${PIN_MARK}>` : '') +
+    (siteUrl
+      ? `<meta name="paperhaus-site" content="${escapeHtml(siteUrl)}" ${PIN_MARK}>`
+      : '') +
+    (sourceUrl
+      ? `<meta name="paperhaus-source" content="${escapeHtml(sourceUrl)}" ${PIN_MARK}>`
+      : '') +
     `<link rel="stylesheet" href="/kit-tools/pin/pin.css?v=${v}" ${PIN_MARK}>` +
     `<link rel="stylesheet" href="/kit-tools/pin/flow.css?v=${v}" ${PIN_MARK}>` +
     `<link rel="stylesheet" href="/kit-tools/pin/shell.css?v=${v}" ${PIN_MARK}>` +
@@ -895,7 +1277,23 @@ function addPinning(env) {
   // Start loading the next page as soon as a link is pressed (Chrome), so moving between
   // pages is quicker. Only same-site pages, never the API. Sent as a Speculation-Rules
   // header (see writeHeaders), because the content security policy blocks inline rules.
-  writeFileSync(join(DIST, 'speculationrules.json'), JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/api/*' } }, { not: { href_matches: '/cdn-cgi/*' } }] }, eagerness: 'conservative' }] }));
+  writeFileSync(
+    join(DIST, 'speculationrules.json'),
+    JSON.stringify({
+      prefetch: [
+        {
+          where: {
+            and: [
+              { href_matches: '/*' },
+              { not: { href_matches: '/api/*' } },
+              { not: { href_matches: '/cdn-cgi/*' } },
+            ],
+          },
+          eagerness: 'conservative',
+        },
+      ],
+    })
+  );
   const homeTags =
     `<link rel="stylesheet" href="/kit-tools/pin/home.css?v=${v}" ${PIN_MARK}>` +
     `<script src="/kit-tools/pin/home.js?v=${v}" defer ${PIN_MARK}></script>`;
@@ -905,8 +1303,14 @@ function addPinning(env) {
     new RegExp(`<(?:link|meta)[^>]*${PIN_MARK}[^>]*>`, 'g'),
     /<link\s+rel="(?:manifest|apple-touch-icon)"[^>]*>/g,
     /<meta\s+name="(?:apple-)?mobile-web-app-(?:capable|title|status-bar-style)"[^>]*>/g,
-    new RegExp(`<script type="speculationrules" ${PIN_MARK}>[\\s\\S]*?</script>`, 'g'),
-    new RegExp(`<nav class="ph-tabbar"[^>]*${PIN_MARK}[^>]*>[\\s\\S]*?</nav>`, 'g'),
+    new RegExp(
+      `<script type="speculationrules" ${PIN_MARK}>[\\s\\S]*?</script>`,
+      'g'
+    ),
+    new RegExp(
+      `<nav class="ph-tabbar"[^>]*${PIN_MARK}[^>]*>[\\s\\S]*?</nav>`,
+      'g'
+    ),
   ];
   let pages = 0;
   const visit = (d) => {
@@ -921,8 +1325,14 @@ function addPinning(env) {
         if (html.includes('name="paperhaus-public"')) continue;
         for (const re of strip) html = html.replace(re, '');
         const isHome = p === join(DIST, 'index.html');
-        html = html.replace('</head>', `${tags}${isHome ? homeTags : ''}</head>`);
-        writeFileSync(p, withTabbar(html, '/' + relative(DIST, p).replace(/\\/g, '/')));
+        html = html.replace(
+          '</head>',
+          `${tags}${isHome ? homeTags : ''}</head>`
+        );
+        writeFileSync(
+          p,
+          withTabbar(html, '/' + relative(DIST, p).replace(/\\/g, '/'))
+        );
         pages++;
       }
     }
@@ -937,7 +1347,10 @@ function brandTitles(html, brand) {
   const swap = (text) => text.replace(/BentoPDF/g, brand);
   return html
     .replace(/<title>[\s\S]*?<\/title>/, swap)
-    .replace(/<meta\s+(?:name|property)="(?:title|og:title|og:site_name|twitter:title|apple-mobile-web-app-title)"\s+content="[^"]*"/g, swap);
+    .replace(
+      /<meta\s+(?:name|property)="(?:title|og:title|og:site_name|twitter:title|apple-mobile-web-app-title)"\s+content="[^"]*"/g,
+      swap
+    );
 }
 
 // The phone tab bar (styles in kit/tools/pin/flow.css), written into each page so it is
@@ -945,17 +1358,33 @@ function brandTitles(html, brand) {
 const TABBAR = [
   ['/', 'ph-house', 'Home', /^\/(index(\.html)?)?$/],
   ['/scan-document.html', 'ph-scan', 'Scan', /^\/scan-document/],
-  ['/request-signatures.html', 'ph-signature', 'Sign', /^\/(request-signatures|sign-pdf)/],
+  [
+    '/request-signatures.html',
+    'ph-signature',
+    'Sign',
+    /^\/(request-signatures|sign-pdf)/,
+  ],
   ['/#all-tools', 'ph-squares-four', 'Tools', null],
-  ['/my-documents.html', 'ph-folder-simple', 'Documents', /^\/(my-documents|view-document)/],
+  [
+    '/my-documents.html',
+    'ph-folder-simple',
+    'Documents',
+    /^\/(my-documents|view-document)/,
+  ],
 ];
 function withTabbar(html, path) {
   if (!/<body[\s>]/i.test(html)) return html;
-  const links = TABBAR.map(([href, icon, label, re]) =>
-    `<a href="${href}"${re && re.test(path) ? ' aria-current="page"' : ''}><i class="ph ${icon}" aria-hidden="true"></i>${label}</a>`).join('');
+  const links = TABBAR.map(
+    ([href, icon, label, re]) =>
+      `<a href="${href}"${re && re.test(path) ? ' aria-current="page"' : ''}><i class="ph ${icon}" aria-hidden="true"></i>${label}</a>`
+  ).join('');
   const nav = `<nav class="ph-tabbar" aria-label="Quick actions" ${PIN_MARK}>${links}</nav>`;
   return html.replace(/<body([^>]*)>/i, (m, attrs) => {
-    const a = /class="/.test(attrs) ? attrs.replace(/class="([^"]*)"/, (c, v) => (/\bph-has-tabbar\b/.test(v) ? c : `class="${v} ph-has-tabbar"`)) : `${attrs} class="ph-has-tabbar"`;
+    const a = /class="/.test(attrs)
+      ? attrs.replace(/class="([^"]*)"/, (c, v) =>
+          /\bph-has-tabbar\b/.test(v) ? c : `class="${v} ph-has-tabbar"`
+        )
+      : `${attrs} class="ph-has-tabbar"`;
     return `<body${a}>${nav}`;
   });
 }
@@ -963,7 +1392,19 @@ function withTabbar(html, path) {
 // iPhone launch screens (kit/brand/splash/), light and dark, one per screen size. Without
 // them iOS shows a plain screen in the manifest colour and then jumps to the page, which
 // looks like a flash in dark mode. Made for the "soft" design's page colours.
-const SPLASH_SIZES = [[440, 956, 3], [420, 912, 3], [402, 874, 3], [430, 932, 3], [393, 852, 3], [428, 926, 3], [390, 844, 3], [414, 896, 3], [375, 812, 3], [414, 896, 2], [375, 667, 2]];
+const SPLASH_SIZES = [
+  [440, 956, 3],
+  [420, 912, 3],
+  [402, 874, 3],
+  [430, 932, 3],
+  [393, 852, 3],
+  [428, 926, 3],
+  [390, 844, 3],
+  [414, 896, 3],
+  [375, 812, 3],
+  [414, 896, 2],
+  [375, 667, 2],
+];
 function splashTags() {
   if (!existsSync(join(BRAND, 'splash'))) return '';
   let out = '';
@@ -981,13 +1422,20 @@ function splashTags() {
 function brandWebApp(env, bg) {
   const icons = join(BRAND, 'icons');
   if (existsSync(icons) && existsSync(join(DIST, 'images'))) {
-    for (const f of ['favicon-192x192.png', 'favicon-512x512.png', 'maskable-512x512.png', 'apple-touch-icon.png']) {
+    for (const f of [
+      'favicon-192x192.png',
+      'favicon-512x512.png',
+      'maskable-512x512.png',
+      'apple-touch-icon.png',
+    ]) {
       copyFileSync(join(icons, f), join(DIST, 'images', f));
     }
     copyFileSync(join(icons, 'favicon.ico'), join(DIST, 'favicon.ico'));
   }
   if (existsSync(join(BRAND, 'splash')) && existsSync(join(DIST, 'images'))) {
-    cpSync(join(BRAND, 'splash'), join(DIST, 'images', 'splash'), { recursive: true });
+    cpSync(join(BRAND, 'splash'), join(DIST, 'images', 'splash'), {
+      recursive: true,
+    });
   }
   const file = join(DIST, 'site.webmanifest');
   let manifest = {};
@@ -1009,10 +1457,30 @@ function brandWebApp(env, bg) {
     background_color: bg,
     theme_color: bg,
     icons: [
-      { src: '/images/favicon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: '/images/favicon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: '/images/maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-      { src: '/images/apple-touch-icon.png', sizes: '180x180', type: 'image/png', purpose: 'any' },
+      {
+        src: '/images/favicon-192x192.png',
+        sizes: '192x192',
+        type: 'image/png',
+        purpose: 'any',
+      },
+      {
+        src: '/images/favicon-512x512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'any',
+      },
+      {
+        src: '/images/maskable-512x512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable',
+      },
+      {
+        src: '/images/apple-touch-icon.png',
+        sizes: '180x180',
+        type: 'image/png',
+        purpose: 'any',
+      },
     ],
     // Press and hold (phone) or right-click (computer) the pinned icon for these.
     shortcuts: [
@@ -1024,7 +1492,13 @@ function brandWebApp(env, bg) {
       name,
       short_name,
       url,
-      icons: [{ src: '/images/favicon-192x192.png', sizes: '192x192', type: 'image/png' }],
+      icons: [
+        {
+          src: '/images/favicon-192x192.png',
+          sizes: '192x192',
+          type: 'image/png',
+        },
+      ],
     })),
   });
   delete manifest.orientation;
@@ -1034,22 +1508,45 @@ function brandWebApp(env, bg) {
 function verify(urls) {
   const files = walk(DIST);
   const tooBig = files.filter((f) => f.size > MAX_FILE_BYTES);
-  if (tooBig.length) fail(`Files over 25 MiB remain: ${tooBig.map((f) => relative(DIST, f.path)).join(', ')}`);
-  if (files.length > MAX_FILES) fail(`${files.length} files is over Cloudflare Pages' ${MAX_FILES}-file limit.`);
-  for (const p of [`${urls.pymupdf}`, `${urls.gs}`, `${urls.cpdf}coherentpdf.browser.min.js`, `${urls.ocr}/worker.min.js`]) {
-    if (!existsSync(join(DIST, p.replace(/^\//, '')))) fail(`Expected engine file missing: ${p}`);
+  if (tooBig.length)
+    fail(
+      `Files over 25 MiB remain: ${tooBig.map((f) => relative(DIST, f.path)).join(', ')}`
+    );
+  if (files.length > MAX_FILES)
+    fail(
+      `${files.length} files is over Cloudflare Pages' ${MAX_FILES}-file limit.`
+    );
+  for (const p of [
+    `${urls.pymupdf}`,
+    `${urls.gs}`,
+    `${urls.cpdf}coherentpdf.browser.min.js`,
+    `${urls.ocr}/worker.min.js`,
+  ]) {
+    if (!existsSync(join(DIST, p.replace(/^\//, ''))))
+      fail(`Expected engine file missing: ${p}`);
   }
   const total = files.reduce((a, f) => a + f.size, 0);
-  log(`Checks passed: ${files.length} files, ${(total / 1048576).toFixed(0)} MB, largest ${(Math.max(...files.map((f) => f.size)) / 1048576).toFixed(1)} MB.`);
+  log(
+    `Checks passed: ${files.length} files, ${(total / 1048576).toFixed(0)} MB, largest ${(Math.max(...files.map((f) => f.size)) / 1048576).toFixed(1)} MB.`
+  );
 }
 
 // BentoPDF's own build regenerates a few tracked files (blog pages, a partial,
 // a header config). Put back any it changed, so a local build leaves nothing
 // to commit. Files you had already edited are left alone.
 function modifiedTrackedFiles() {
-  const res = spawnSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: ROOT, encoding: 'utf8' });
+  const res = spawnSync(
+    'git',
+    ['status', '--porcelain', '--untracked-files=no'],
+    { cwd: ROOT, encoding: 'utf8' }
+  );
   if (res.status !== 0) return null;
-  return new Set(res.stdout.split('\n').filter(Boolean).map((l) => l.slice(3)));
+  return new Set(
+    res.stdout
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => l.slice(3))
+  );
 }
 
 function restoreBuildByproducts(before) {
@@ -1058,7 +1555,9 @@ function restoreBuildByproducts(before) {
   const changed = [...after].filter((f) => !before.has(f));
   if (!changed.length) return;
   spawnSync('git', ['checkout', '--', ...changed], { cwd: ROOT });
-  log(`Restored ${changed.length} file(s) BentoPDF's build regenerated: ${changed.join(', ')}`);
+  log(
+    `Restored ${changed.length} file(s) BentoPDF's build regenerated: ${changed.join(', ')}`
+  );
 }
 
 // ---------------------------------------------------------------- main
@@ -1068,7 +1567,8 @@ const env = loadKitEnv();
 // node kit/build.mjs --theme-only : restyle an existing dist/ in a few seconds,
 // handy while adjusting a design in kit/theme/<name>/theme.css.
 if (process.argv.includes('--theme-only')) {
-  if (!existsSync(DIST)) fail('No dist/ folder yet. Run a full build first: node kit/build.mjs');
+  if (!existsSync(DIST))
+    fail('No dist/ folder yet. Run a full build first: node kit/build.mjs');
   applyTheme(env);
   addPinning(env);
   process.exit(0);
@@ -1110,18 +1610,24 @@ const buildEnv = {
   VITE_SCAN_WORKER_URL: SCAN_WORKER_URL,
 };
 
-log(`Building "${env.BRAND_NAME}" on BentoPDF ${JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version}`);
+log(
+  `Building "${env.BRAND_NAME}" on BentoPDF ${JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version}`
+);
 const trackedBefore = modifiedTrackedFiles();
 let originalLoader = null;
+let originalSimpleHome = null;
 let removeKitTools = () => {};
 try {
   originalLoader = patchLoader();
+  originalSimpleHome = patchSimpleHome();
   removeKitTools = installKitTools();
   copyFileSync(logoSrc, logoDest);
   rmSync(DIST, { recursive: true, force: true });
   run('npm', ['run', 'build'], { env: buildEnv });
 } finally {
   if (originalLoader !== null) writeFileSync(LOADER, originalLoader);
+  if (originalSimpleHome !== null)
+    writeFileSync(SIMPLE_HOME, originalSimpleHome);
   removeKitTools();
   if (!logoExisted) rmSync(logoDest, { force: true });
   log('Reverted temporary source changes.');
