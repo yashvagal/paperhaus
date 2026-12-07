@@ -664,3 +664,109 @@ footer a,
   outline: 2px solid var(--accent, #9c4a17);
   outline-offset: 2px;
 }
+
+/* ------------------------------------------------------------ dropdowns (Dec 7) */
+/* One look for every dropdown: paper field with a drawn arrow, and (where the browser allows,
+   Chrome and Edge 135+) an open list on a paper card with the app's colours instead of the
+   system's blue highlight. Lists with several rows showing (multiple/size) keep the default. */
+select:not([multiple]):not([size]) {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 2.75rem;
+  padding-right: 2.6rem;
+  background-color: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-input, 14px);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2376604d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+  background-size: 1rem;
+  font: inherit;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: border-color 0.15s ease-out;
+}
+select:not([multiple]):not([size]):hover:not(:disabled) {
+  border-color: var(--accent);
+}
+select:not([multiple]):not([size]):disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+select option,
+select optgroup {
+  background-color: var(--surface);
+  color: var(--text);
+}
+@media (prefers-color-scheme: dark) {
+  select:not([multiple]):not([size]) {
+    color-scheme: dark;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23b49e8a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  }
+}
+
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]),
+  select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select;
+  }
+  select:not([multiple]):not([size]) {
+    display: flex;
+    align-items: center;
+    padding-left: 1rem;
+  }
+  /* The drawn arrow above stays; the browser's own is hidden. */
+  select:not([multiple]):not([size])::picker-icon {
+    display: none;
+  }
+  select:not([multiple]):not([size])::picker(select) {
+    margin-block: 0.4rem;
+    padding: 0.35rem;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-lift);
+    max-height: min(22rem, 60vh);
+    overflow-y: auto;
+  }
+  select:not([multiple]):not([size]) option {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    padding: 0.55rem 0.85rem;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+  }
+  select:not([multiple]):not([size]) option:hover,
+  select:not([multiple]):not([size]) option:focus-visible {
+    background: var(--surface-2);
+    outline: none;
+  }
+  select:not([multiple]):not([size]) option:checked {
+    background: var(--accent-soft);
+    color: var(--text);
+    font-weight: 600;
+  }
+  select:not([multiple]):not([size]) option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--accent);
+  }
+  select:not([multiple]):not([size]) option:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  select:not([multiple]):not([size]) optgroup {
+    background: transparent;
+    font-weight: 700;
+    font-size: 0.8rem;
+    color: var(--muted);
+    padding: 0.4rem 0.85rem 0.2rem;
+  }
+}
