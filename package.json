@@ -107,7 +107,7 @@
     "bwip-js": "^4.8.0",
     "cropperjs": "^1.6.2",
     "diff": "^8.0.3",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "fast-xml-parser": "^5.12.1",
     "heic2any": "^0.0.4",
     "highlight.js": "^11.12.0",
@@ -126,7 +126,7 @@
     "markdown-it-table-of-contents": "^1.2.0",
     "mermaid": "^12.2.0",
     "microdiff": "^1.5.0",
-    "node-forge": "^1.4.3",
+    "node-forge": "^1.4.4",
     "papaparse": "^5.5.3",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^5.4.624",
@@ -140,7 +140,7 @@
     "rete-render-utils": "^2.0.3",
     "sortablejs": "^1.15.7",
     "tailwindcss": "^4.1.14",
-    "terser": "^5.46.0",
+    "terser": "^5.51.4",
     "tesseract.js": "^7.0.0",
     "tiff": "^7.1.2",
     "utif": "^3.1.0",
@@ -160,12 +160,13 @@
   },
   "overrides": {
     "uuid": "^14",
-    "node-forge": "^1.4.3",
+    "node-forge": "^1.4.4",
     "flatted": "^3.4.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "lodash-es": "^4.18.1",
     "follow-redirects": "^1.15.11",
-    "esbuild": "^0.25.0"
+    "esbuild": "^0.25.0",
+    "cross-spawn": "^7.1.2"
   }
 }
