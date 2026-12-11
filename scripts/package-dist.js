@@ -9,7 +9,7 @@ const packageJson = JSON.parse(fs.readFileSync('./package.json', 'utf8'));
 const version = packageJson.version;
 
 import { createWriteStream, existsSync } from 'fs';
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 
 function buildAndZip(label, envVars, zipName) {
   console.log(`📦 Building ${label} dist for version ${version}...`);
@@ -32,7 +32,7 @@ function buildAndZip(label, envVars, zipName) {
 
   return new Promise((resolve, reject) => {
     const output = createWriteStream(zipPath);
-    const archive = archiver('zip', { zlib: { level: 9 } });
+    const archive = new ZipArchive({ zlib: { level: 9 } });
 
     output.on('close', () => {
       console.log(`✅ Created ${zipPath} (${archive.pointer()} bytes)`);
