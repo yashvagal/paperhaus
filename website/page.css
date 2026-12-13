@@ -1,0 +1,132 @@
+/* Paperhaus front page: page CSS for the build kit (assets/). Only the logo, the Paperhaus screens inside
+   the visuals and a few lists the kit has no class for. Tokens come from the :root block in index.html. */
+
+/* the logo: the page mark and the lowercase wordmark in Geist */
+.nav__logo { gap: 8px; }
+.ph-mark { flex: none; display: block; width: 26px; height: 31px; }
+.ph-word { font: 600 24px/1 var(--font-display); letter-spacing: -0.045em; }
+.footer .ph-mark { width: 34px; height: 40px; }
+.footer .ph-word { font-size: 34px; }
+
+/* hero: the Paperhaus home screen in a browser window, on the mesh ground */
+.hero--collage .hero__lead { color: var(--ink); }
+.hero__proof { margin: var(--s-5) 0 0; font-size: var(--t-small); color: var(--ink); }
+.ph-win { background: #fffaf3; color: #3a2a1f; border-radius: 12px; overflow: hidden; font: 400 14px/1.45 var(--font-text);
+  box-shadow: 0 0 0 1px rgb(58 42 31 / .1), 0 30px 60px -30px rgb(58 42 31 / .45); }
+.ph-win__bar { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 var(--ly-cut-room, 48px) 0 14px; border-bottom: 1px solid #f0e1cd; background: #f8ecdc; }
+.ph-win__dots { display: flex; gap: 6px; } .ph-win__dots i { width: 10px; height: 10px; border-radius: 50%; background: #e6d1b6; }
+.ph-win__url { padding: 3px 12px; border-radius: 99px; background: #fffaf3; font-size: 12px; color: #6b5646; }
+.ph-win__body { padding: 20px var(--ly-cut-room, 48px) 28px 22px; display: grid; gap: 12px; }
+.ph-drop { display: grid; gap: 2px; justify-items: center; text-align: center; padding: 20px 16px; border: 1.5px dashed #e6c9a6; border-radius: 14px; background: #fdf4e8; }
+.ph-drop b { font-weight: 600; } .ph-drop span { color: #6b5646; font-size: 13px; } .ph-drop em { margin-top: 6px; font-style: normal; font-size: 12px; color: #6b5646; }
+.ph-win__h { margin: 4px 0 0; font-size: 12px; font-weight: 500; color: #6b5646; }
+.ph-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ph-tile { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: #fff; border: 1px solid #f0e1cd; }
+.ph-tile i { width: 22px; height: 22px; border-radius: 7px; margin-bottom: 4px; background: #fde2cf; }
+.ph-tile i.t2 { background: #fdd9b4; } .ph-tile i.t3 { background: #fcd6cf; } .ph-tile i.t4 { background: #fbeac2; } .ph-tile i.t5 { background: #f7a86e; } .ph-tile i.t6 { background: #f3e3d2; }
+.ph-tile b { font-weight: 600; font-size: 13px; } .ph-tile small { font-size: 12px; color: #6b5646; line-height: 1.3; }
+.ph-recent { display: grid; gap: 6px; }
+.ph-recent span { padding: 8px 12px; border-radius: 10px; background: #fff; border: 1px solid #f0e1cd; font-size: 13px; }
+.ph-note { position: absolute; z-index: 2; left: var(--s-6); bottom: var(--s-6); width: min(300px, calc(100% - 2 * var(--s-6)));
+  display: grid; gap: 4px; padding: var(--s-4); border-radius: var(--r-md); background: var(--bg); color: var(--ink); border: 1px solid var(--line); font-size: var(--t-small); }
+.ph-note b { font-weight: 500; font-size: var(--t-body); }
+.ph-note__row { display: flex; gap: var(--s-4); margin-top: 4px; } .ph-note__row u { text-underline-offset: 3px; }
+@media (max-width: 1279px) { .ph-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* tool families: one ruled list, the counts in the right column */
+.ph-families { list-style: none; margin: 0; padding: 0; display: grid; }
+.ph-families li { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) 4.5rem; gap: var(--s-2) var(--s-4); padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
+.ph-families b { font-weight: 500; }
+.ph-families em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+@media (max-width: 639px) { .ph-families li { grid-template-columns: minmax(0, 1fr) 4.5rem; } .ph-families span { grid-column: 1 / -1; grid-row: 2; } }
+.ph-toolframe { min-height: 560px; }
+.ph-search-fit { --fit-max: 420px; --ax: max(24px, 50% - 210px); --ay: 48px; --ay-sm: 16px; }
+
+/* the app frame (sections-library.md app-frame, the whole recipe) */
+.app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+.app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+.app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+@media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+@media (max-width: 1023px) {
+  .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .app > .app__pane--list { max-height: 252px; }
+  .app > .app__pane--list::after { display: none; }
+  .app .ui-win__side { display: none; }
+  .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+  .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+}
+@media (max-width: 639px) {
+  .app.ui { grid-template-rows: minmax(0, 1fr); }
+  .app > .app__pane--list { display: none; }
+  .app > .app__pane + .app__pane { border-top: 0; }
+}
+.app .ui-doc { width: 100%; max-width: none; padding-right: 236px; }
+@media (max-width: 1279px) { .app .ui-doc { padding-right: 72px; } }
+.app .ui-doc__page { box-shadow: none; border: 0; border-radius: 0; }
+.ui-win__row .ui-win__age { font-variant-numeric: tabular-nums; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .app { --u-muted: #6b5646; } }
+/* the search screen on the lit ground stays the light Paperhaus app in both themes */
+.ph-toolframe .ui { --fx-bg: #fffaf3; --fx-surface: #f8ecdc; --fx-ink: #3a2a1f; --fx-muted: #6b5646; --fx-accent: #c46a2b; --fx-accent-ink: #ffffff; }
+
+/* scan, on the dark band: Paperhaus's camera screen in a wide frame */
+.ph-scanframe { margin-top: var(--s-6); }
+.ph-scanframe.frame--hero:has(> .stage) { aspect-ratio: auto; height: 380px; }
+@media (max-width: 639px) { .ph-scanframe.frame--hero:has(> .stage) { height: 300px; } }
+.ph-scan-fit { --w: 880px; --pair: 880px; width: min(880px, calc(100% - 48px)); }
+@media (max-width: 1023px) { .ph-scan-fit { --w: calc(100% - 48px); } }
+.ph-scan { width: 100%; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 0; border-radius: 16px; overflow: hidden; background: #1e1814; color: #fbf1e4; font: 400 14px/1.45 var(--font-text); box-shadow: 0 0 0 1px rgb(0 0 0 / .2), 0 30px 60px -30px rgb(0 0 0 / .6); min-height: 420px; }
+.ph-scan__cam { position: relative; display: grid; justify-items: center; align-content: start; background: #4a3b30; padding: 72px 32px 32px; }
+.ph-scan__page { width: min(240px, 60%); aspect-ratio: 3 / 4; display: grid; align-content: start; gap: 10px; padding: 26px 22px; background: #fffaf3; border-radius: 4px; outline: 3px solid #f7a86e; outline-offset: 6px; }
+.ph-scan__page i { height: 6px; border-radius: 3px; background: #d9c6b2; } .ph-scan__page i:first-child { width: 55%; height: 9px; background: #6b5646; } .ph-scan__page i:last-child { width: 70%; }
+.ph-scan__hint { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 99px; background: rgb(30 24 20 / .85); font-size: 13px; }
+.ph-scan__side { padding: 22px; display: grid; gap: 10px; align-content: start; }
+.ph-scan__h { margin: 6px 0 0; font-size: 12px; color: #d6c3af; }
+.ph-scan__chips { margin: 0; font-size: 14px; color: #d6c3af; }
+.ph-scan__chips b { font-weight: 500; color: #f7a86e; text-decoration: underline; text-underline-offset: 4px; }
+.ph-scan__thumbs { display: flex; gap: 8px; }
+.ph-scan__thumbs span { width: 52px; height: 68px; border-radius: 4px; background: #fffaf3; display: grid; align-content: start; gap: 5px; padding: 8px 7px; }
+.ph-scan__thumbs i { height: 3px; border-radius: 2px; background: #d9c6b2; }
+.ph-scan__thumbs .is-new { background: transparent; border: 1px dashed #6e5a4a; place-items: center; align-content: center; color: #d6c3af; font-size: 18px; }
+.ph-scan__opt { margin: 0; display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #3b3027; }
+.ph-scan__opt b { font-weight: 500; color: #f7a86e; }
+.ph-scanfacts, .ph-phases { margin-top: var(--s-6); row-gap: var(--s-5); }
+.ph-scanfacts > div, .ph-phases > div { display: grid; gap: var(--s-1); }
+.ph-scanfacts b, .ph-phases b { font-weight: 500; }
+.ph-scanfacts span, .ph-phases span { color: var(--ink); }
+@media (max-width: 1023px) { .ph-scanfacts > div, .ph-phases > div { grid-column: auto / span 6; } }
+@media (max-width: 639px) { .ph-scan { grid-template-columns: minmax(0, 1fr); min-height: 0; } .ph-scan__side { display: none; } .ph-scan__cam { padding: 24px; } }
+
+/* privacy and the roadmap: the kit's diagrams */
+.ph-facts { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; }
+.ph-facts li { padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
+.ph-flow { min-height: 600px; display: grid; } .ph-flow .dg { width: 100%; min-height: 600px; }
+.ph-roadmap { margin-top: var(--s-6); min-height: 420px; display: grid; } .ph-roadmap .dg { width: 100%; min-height: 420px; }
+@media (max-width: 1023px) { .ph-flow, .ph-flow .dg { min-height: 420px; } }
+
+/* get the app: the device tabs (site.js fills the steps) and a home screen with Paperhaus pinned */
+.pin-tabs { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.pin-tabs button { min-height: 44px; padding: 0 var(--s-5); border-radius: var(--r-btn); border: 1px solid var(--line); background: transparent; color: var(--ink); font: 500 var(--t-small)/1 var(--font-text); cursor: pointer; }
+.pin-tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.pin-steps { margin: var(--s-2) 0 0; padding: 0; list-style: none; counter-reset: pin; display: grid; gap: var(--s-3); }
+.pin-steps li { padding-bottom: var(--s-3); border-bottom: 1px solid var(--line); }
+.ph-homeframe { min-height: 560px; }
+@media (max-width: 1023px) { .ph-homeframe { min-height: 420px; } }
+.ph-home-fit { --fit-max: 340px; --ax: max(24px, 50% - 170px); --ay: 48px; --ay-sm: 16px; }
+.ph-phone { border-radius: 36px 36px 0 0; padding: 40px 24px 60px; background: #3a2a1f; box-shadow: 0 0 0 8px #2a1d14; }
+.ph-phone__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 12px; }
+.ph-phone__grid span { display: grid; justify-items: center; gap: 6px; font: 500 12px/1.2 var(--font-text); color: #fbf1e4; }
+.ph-phone__grid i { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: #6b5646; }
+.ph-phone__grid i.a1 { background: #f6d38a; } .ph-phone__grid i.a2 { background: #8fb5e0; } .ph-phone__grid i.a3 { background: #f2e2a0; } .ph-phone__grid i.a4 { background: #9fd0a6; }
+.ph-phone__grid i.a5 { background: #b9c7d6; } .ph-phone__grid i.a6 { background: #a8a29a; } .ph-phone__grid i.a7 { background: #f2a3a3; }
+.ph-phone__grid .is-me i { background: #fffaf3; } .ph-phone__grid .is-me svg { width: 30px; height: 36px; }
+.ph-pinmini { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-weight: 500; }
+.ph-pinmini__ico svg { width: 22px; height: 26px; display: block; }
+#pin-steps, #pin-steps > li { margin-left: 0; padding-left: 0; }
+
+/* the statement's strong words take the readable brand orange (styles.css --deep), not the logo orange, on the cream */
+#promise { --accent: #b35a22; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #promise { --accent: #f7a86e; } }
+:root[data-theme="dark"] #promise { --accent: #f7a86e; }
+.ph-facts li, .pin-steps li, .ph-families span { text-wrap: pretty; }
