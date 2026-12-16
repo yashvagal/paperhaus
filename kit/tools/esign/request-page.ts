@@ -191,6 +191,134 @@ const prefs = {
   },
 };
 
+// ------------------------------------------------------------------ unsent draft (this browser)
+// The request being set up (PDF, title, message, order, signers and fields) is saved in this
+// browser as it changes, so a reload or a closed tab picks up where it left off. It has its own
+// database, so the sent-requests database (which flow.js also opens at version 1) is untouched.
+// The draft is cleared when the links are created or "Start another" is clicked.
+
+interface SavedDraft {
+  v: 1;
+  savedAt: number;
+  name: string;
+  type: string;
+  bytes: Uint8Array;
+  title: string;
+  message: string;
+  ordered: boolean;
+  mode: Mode;
+  signers: Draft['signers'];
+  fields: Field[];
+}
+
+const DRAFT_DB = 'paperhaus-esign-draft';
+const DRAFT_KEY = 'current';
+function draftDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open(DRAFT_DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('draft');
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+async function putDraft(d: SavedDraft | null): Promise<void> {
+  const conn = await draftDb();
+  await new Promise<void>((res, rej) => {
+    const tx = conn.transaction('draft', 'readwrite');
+    const store = tx.objectStore('draft');
+    if (d) store.put(d, DRAFT_KEY);
+    else store.delete(DRAFT_KEY);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+  conn.close();
+}
+async function getDraft(): Promise<SavedDraft | null> {
+  const conn = await draftDb();
+  const d = await new Promise<SavedDraft | null>((res) => {
+    const r = conn.transaction('draft').objectStore('draft').get(DRAFT_KEY);
+    r.onsuccess = () => res((r.result as SavedDraft) || null);
+    r.onerror = () => res(null);
+  });
+  conn.close();
+  return d;
+}
+
+let draftTimer = 0;
+let restoring = false;
+/** Save the draft shortly after the last change. */
+function saveDraftSoon(): void {
+  if (restoring) return;
+  clearTimeout(draftTimer);
+  draftTimer = window.setTimeout((): void => void saveDraftNow(), 400);
+}
+async function saveDraftNow(): Promise<void> {
+  if (restoring || !draft.bytes || !draft.file) return;
+  try {
+    await putDraft({
+      v: 1,
+      savedAt: Date.now(),
+      name: draft.file.name,
+      type: draft.file.type || 'application/pdf',
+      bytes: draft.bytes,
+      title: $<HTMLInputElement>('es-title').value,
+      message: $<HTMLTextAreaElement>('es-message').value,
+      ordered: $<HTMLInputElement>('es-ordered').checked,
+      mode: ui.mode,
+      signers: draft.signers.map((x) => ({ ...x })),
+      fields: draft.fields.map((x) => ({ ...x })),
+    });
+  } catch (err) {
+    console.warn('Could not save the draft in this browser', err);
+  }
+}
+async function clearDraft(): Promise<void> {
+  clearTimeout(draftTimer);
+  try {
+    await putDraft(null);
+  } catch {
+    /* nothing saved */
+  }
+}
+/** Open the saved draft, if there is one and nothing else is open yet. */
+async function restoreDraft(): Promise<void> {
+  const saved = await getDraft().catch((): null => null);
+  if (!saved || !saved.bytes || draft.bytes) return;
+  restoring = true;
+  busy('Opening your saved draft...');
+  try {
+    const bytes = new Uint8Array(saved.bytes);
+    const pdf = await openPdf(bytes);
+    draft.file = new File([bytes as BlobPart], saved.name, { type: saved.type || 'application/pdf' });
+    draft.bytes = bytes;
+    draft.pdf = pdf;
+    draft.pages = pdf.numPages;
+    draft.signers = Array.isArray(saved.signers) ? saved.signers : [];
+    draft.fields = Array.isArray(saved.fields) ? saved.fields.filter((f) => f.page < pdf.numPages && f.signer < draft.signers.length) : [];
+    $('es-drop').classList.add('hidden');
+    $('es-doc').classList.remove('hidden');
+    $('es-newflow').classList.remove('es-nodoc');
+    $('es-doc-name').textContent = saved.name;
+    $('es-doc-info').textContent = `${pdf.numPages} page${pdf.numPages === 1 ? '' : 's'}`;
+    $<HTMLInputElement>('es-title').value = saved.title || niceTitle(saved.name);
+    $<HTMLTextAreaElement>('es-message').value = saved.message || '';
+    const modes: Mode[] = ['me', 'meothers', 'others'];
+    setMode(modes.includes(saved.mode) ? saved.mode : ui.mode, false);
+    $<HTMLInputElement>('es-ordered').checked = !!saved.ordered;
+    await drawPages();
+    toast('Your saved draft is back');
+  } catch (err) {
+    console.error(err);
+    draft.file = draft.bytes = null;
+    draft.pdf = null;
+    draft.signers = [];
+    draft.fields = [];
+  } finally {
+    restoring = false;
+    busy(null);
+  }
+}
+
 // ------------------------------------------------------------------ small UI helpers
 
 function busy(text: string | null): void {
@@ -472,6 +600,7 @@ function renderFields(): void {
     box.appendChild(el);
   }
   updateCreateHint();
+  saveDraftSoon();
 }
 
 function dragField(e: PointerEvent, f: Field, el: HTMLElement, box: HTMLElement, resize: boolean): void {
@@ -502,6 +631,7 @@ function dragField(e: PointerEvent, f: Field, el: HTMLElement, box: HTMLElement,
     el.style.height = `${f.h * 100}%`;
   };
   const up = () => {
+    saveDraftSoon();
     el.removeEventListener('pointermove', move);
     el.removeEventListener('pointerup', up);
     el.removeEventListener('pointercancel', up);
@@ -602,6 +732,7 @@ async function create(): Promise<void> {
       ordered,
     };
     await saveSent(sent);
+    await clearDraft();
     if (ui.mode === 'me') {
       // Straight to signing, in this tab. The signing page offers the sealed copy after.
       // The signing page has no app menu (signers have no account); this lets it offer a
@@ -1388,6 +1519,7 @@ function confirmBox(title: string, text: string): Promise<boolean> {
 }
 
 function resetDraft(): void {
+  void clearDraft();
   draft.file = draft.bytes = null;
   draft.pdf?.destroy();
   draft.pdf = null;
@@ -1515,6 +1647,11 @@ function init(): void {
   setMode(asked && modes.includes(asked) ? asked : modes.includes(saved) ? saved : 'meothers', false);
   renderKeep();
   updateCreateHint();
+  // Any typing or choice in the request (title, message, order, signer rows) saves the draft.
+  $('es-newflow').addEventListener('input', saveDraftSoon);
+  $('es-newflow').addEventListener('change', saveDraftSoon);
+  window.addEventListener('pagehide', (): void => void saveDraftNow());
+  void restoreDraft();
   void loadIdentity().then(loadGmail);
   void renderSent();
 }
