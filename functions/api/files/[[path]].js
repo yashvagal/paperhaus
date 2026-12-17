@@ -25,6 +25,8 @@
  * day), so each account keeps its newest MAX_FILES files under MAX_BYTES.
  * Behind the Paperhaus sign-in: Cloudflare Access sets the signed-in email header.
  */
+
+import { accessUser } from '../../_shared/access.js';
 const MAX_FILES = 30;
 const MAX_FILE_BYTES = 24 * 1024 * 1024;
 const MAX_BYTES = 150 * 1024 * 1024;
@@ -35,8 +37,10 @@ const enc = new TextEncoder();
 
 export async function onRequest(context) {
   const { request, env, params } = context;
-  const parts = Array.isArray(params.path) ? params.path : [params.path].filter(Boolean);
-  const user = (request.headers.get('cf-access-authenticated-user-email') || '').toLowerCase();
+  const parts = Array.isArray(params.path)
+    ? params.path
+    : [params.path].filter(Boolean);
+  const user = await accessUser(request, env);
   if (!user) return json({ error: 'sign_in_required' }, 401);
   if (!env.ESIGN) return json({ error: 'not_configured' }, 503);
   const uh = (await sha256hex(user)).slice(0, 32);
@@ -44,31 +48,42 @@ export async function onRequest(context) {
   const m = request.method;
 
   try {
-    if (m === 'GET' && id === 'key') return json({ key: await accountKey(env, user) });
+    if (m === 'GET' && id === 'key')
+      return json({ key: await accountKey(env, user) });
     if (id === 'rec') {
       const kind = parts[1] || '';
       const rid = parts[2] || '';
-      if (!RECORD_KINDS.includes(kind)) return json({ error: 'not_found' }, 404);
+      if (!RECORD_KINDS.includes(kind))
+        return json({ error: 'not_found' }, 404);
       const items = await getRecords(env, uh, kind);
       if (m === 'GET' && !rid) return json({ items });
-      if (!/^[A-Za-z0-9_-]{6,64}$/.test(rid)) return json({ error: 'bad_id' }, 400);
+      if (!/^[A-Za-z0-9_-]{6,64}$/.test(rid))
+        return json({ error: 'bad_id' }, 400);
       if (m === 'PUT') {
         if (await isOff(env, uh)) return json({ error: 'sync_off' }, 409);
         const body = await request.json().catch(() => ({}));
         const data = String(body.data || '');
-        if (!data || data.length > MAX_RECORD) return json({ error: 'bad_data' }, 400);
-        if (items.some((r) => r.id === rid && r.gone)) return json({ ok: true, gone: true });
+        if (!data || data.length > MAX_RECORD)
+          return json({ error: 'bad_data' }, 400);
+        if (items.some((r) => r.id === rid && r.gone))
+          return json({ ok: true, gone: true });
         const next = items.filter((r) => r.id !== rid);
         next.unshift({ id: rid, at: Number(body.at) || Date.now(), data });
         next.sort((a, b) => b.at - a.at);
-        await env.ESIGN.put(recKey(uh, kind), JSON.stringify(next.slice(0, MAX_RECORDS)));
+        await env.ESIGN.put(
+          recKey(uh, kind),
+          JSON.stringify(next.slice(0, MAX_RECORDS))
+        );
         return json({ ok: true });
       }
       if (m === 'DELETE') {
         // Keep a marker so other devices delete their copy too and don't send it back.
         const next = items.filter((r) => r.id !== rid);
         next.unshift({ id: rid, at: Date.now(), gone: true });
-        await env.ESIGN.put(recKey(uh, kind), JSON.stringify(next.slice(0, MAX_RECORDS)));
+        await env.ESIGN.put(
+          recKey(uh, kind),
+          JSON.stringify(next.slice(0, MAX_RECORDS))
+        );
         return json({ ok: true });
       }
       return json({ error: 'not_found' }, 404);
@@ -85,10 +100,14 @@ export async function onRequest(context) {
     }
     if (!id) {
       if (m === 'GET') {
-        const [off, files] = await Promise.all([isOff(env, uh), getIndex(env, uh)]);
+        const [off, files] = await Promise.all([
+          isOff(env, uh),
+          getIndex(env, uh),
+        ]);
         return json({ on: !off, files });
       }
-      if (m === 'DELETE') return json({ ok: true, removed: await forgetAll(env, uh) });
+      if (m === 'DELETE')
+        return json({ ok: true, removed: await forgetAll(env, uh) });
       return json({ error: 'not_found' }, 404);
     }
     if (!/^[a-z0-9]{6,40}$/.test(id)) return json({ error: 'bad_id' }, 400);
@@ -96,7 +115,12 @@ export async function onRequest(context) {
     if (m === 'GET') {
       const data = await env.ESIGN.get(blobKey(uh, id), 'arrayBuffer');
       if (!data) return json({ error: 'not_found' }, 404);
-      return new Response(data, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'private, no-store' } });
+      return new Response(data, {
+        headers: {
+          'content-type': 'application/octet-stream',
+          'cache-control': 'private, no-store',
+        },
+      });
     }
     if (m === 'PUT') {
       if (await isOff(env, uh)) return json({ error: 'sync_off' }, 409);
@@ -105,7 +129,8 @@ export async function onRequest(context) {
       if (!meta || meta.length > 4000) return json({ error: 'bad_meta' }, 400);
       const body = await request.arrayBuffer();
       if (!body.byteLength) return json({ error: 'empty' }, 400);
-      if (body.byteLength > MAX_FILE_BYTES) return json({ error: 'too_big', limit: MAX_FILE_BYTES }, 413);
+      if (body.byteLength > MAX_FILE_BYTES)
+        return json({ error: 'too_big', limit: MAX_FILE_BYTES }, 413);
       await env.ESIGN.put(blobKey(uh, id), body);
       let files = (await getIndex(env, uh)).filter((f) => f.id !== id);
       files.unshift({ id, at, size: body.byteLength, meta });
@@ -130,7 +155,13 @@ export async function onRequest(context) {
     }
     return json({ error: 'not_found' }, 404);
   } catch (err) {
-    return json({ error: 'server_error', detail: String(err.message || err).slice(0, 200) }, 500);
+    return json(
+      {
+        error: 'server_error',
+        detail: String(err.message || err).slice(0, 200),
+      },
+      500
+    );
   }
 }
 
@@ -170,9 +201,20 @@ async function accountKey(env, user) {
     // Two first requests at once could each write one; keep whichever won.
     master = (await env.ESIGN.get('k:files-master')) || master;
   }
-  const base = await crypto.subtle.importKey('raw', unb64(master), 'HKDF', false, ['deriveBits']);
+  const base = await crypto.subtle.importKey(
+    'raw',
+    unb64(master),
+    'HKDF',
+    false,
+    ['deriveBits']
+  );
   const bits = await crypto.subtle.deriveBits(
-    { name: 'HKDF', hash: 'SHA-256', salt: enc.encode('paperhaus-files-v1'), info: enc.encode(user) },
+    {
+      name: 'HKDF',
+      hash: 'SHA-256',
+      salt: enc.encode('paperhaus-files-v1'),
+      info: enc.encode(user),
+    },
     base,
     256
   );
@@ -180,12 +222,15 @@ async function accountKey(env, user) {
 }
 
 async function sha256hex(s) {
-  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+  const h = new Uint8Array(
+    await crypto.subtle.digest('SHA-256', enc.encode(s))
+  );
   return [...h].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 function b64(u8) {
   let s = '';
-  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+  for (let i = 0; i < u8.length; i += 0x8000)
+    s += String.fromCharCode(...u8.subarray(i, i + 0x8000));
   return btoa(s);
 }
 function unb64(s) {
@@ -195,5 +240,11 @@ function unb64(s) {
   return u;
 }
 function json(data, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'content-type': 'application/json',
+      'cache-control': 'no-store',
+    },
+  });
 }
