@@ -17,6 +17,7 @@ interface Rec {
 interface Flow {
   getAny(id: string): Promise<Rec | null>;
   setCurrent?: (recs: Rec[]) => void;
+  rename?: (id: string, name: string) => Promise<Rec>;
   kindOf(name: string, type: string): string;
   openSearch?: () => void;
   shareFile?: (blob: Blob, name: string, type?: string) => Promise<string>;
@@ -198,6 +199,56 @@ async function main(): Promise<void> {
       a.remove();
     }, 2000);
   };
+  // Rename: the name shown, downloaded, shared and emailed from here on, and in My documents.
+  const renameBtn = $<HTMLButtonElement>('dv-rename');
+  const form = $<HTMLFormElement>('dv-rename-form');
+  const input = $<HTMLInputElement>('dv-rename-input');
+  const ext = (/\.[A-Za-z0-9]{1,6}$/.exec(rec.name) || [''])[0];
+  $('dv-rename-ext').textContent = ext;
+  const closeRename = (): void => {
+    form.hidden = true;
+    $('dv-name').hidden = false;
+    renameBtn.hidden = false;
+    renameBtn.focus();
+  };
+  if (flow.rename) {
+    renameBtn.hidden = false;
+    renameBtn.disabled = false;
+    renameBtn.addEventListener('click', () => {
+      input.value = ext ? rec.name.slice(0, -ext.length) : rec.name;
+      $('dv-rename-err').hidden = true;
+      $('dv-name').hidden = true;
+      renameBtn.hidden = true;
+      form.hidden = false;
+      input.focus();
+      input.select();
+    });
+    $('dv-rename-cancel').addEventListener('click', closeRename);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeRename();
+    });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const btn = $<HTMLButtonElement>('dv-rename-save');
+      btn.disabled = true;
+      flow.rename!(rec.id, input.value).then(
+        (r) => {
+          btn.disabled = false;
+          rec.name = r.name;
+          $('dv-name').textContent = r.name;
+          document.title = `${r.name} | Paperhaus`;
+          closeRename();
+        },
+        (err: unknown) => {
+          btn.disabled = false;
+          const el = $('dv-rename-err');
+          el.textContent = (err as Error)?.message || 'Could not rename it.';
+          el.hidden = false;
+        }
+      );
+    });
+  }
+
   const dl = $<HTMLButtonElement>('dv-download');
   dl.disabled = false;
   dl.onclick = save;

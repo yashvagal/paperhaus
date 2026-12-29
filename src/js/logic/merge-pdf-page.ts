@@ -415,7 +415,16 @@ export async function merge() {
       hideLoader();
       if (e.data.status === 'success') {
         const blob = new Blob([e.data.pdfBytes], { type: 'application/pdf' });
-        downloadFile(blob, 'merged.pdf');
+        const typed = (
+          (document.getElementById('merge-name') as HTMLInputElement | null)
+            ?.value || ''
+        )
+          .replace(/\.pdf$/i, '')
+          .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 120);
+        downloadFile(blob, `${typed || 'merged'}.pdf`);
         mergeState.mergeSuccess = true;
         showAlert(
           t('common.success'),

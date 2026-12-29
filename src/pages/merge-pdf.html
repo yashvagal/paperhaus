@@ -293,6 +293,28 @@
             </span>
           </label>
 
+          <!-- Paperhaus: name the merged file -->
+          <label
+            for="merge-name"
+            class="block mt-6 mb-2 text-sm font-medium text-gray-300"
+          >
+            Name the merged PDF
+          </label>
+          <div
+            class="flex items-center rounded-lg border border-gray-600 bg-gray-700 focus-within:border-indigo-500 overflow-hidden"
+          >
+            <input
+              id="merge-name"
+              type="text"
+              maxlength="120"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="merged"
+              class="flex-1 min-w-0 bg-transparent border-0 px-3 py-2.5 text-white focus:outline-none focus:ring-0"
+            />
+            <span class="pr-3 text-gray-400">.pdf</span>
+          </div>
+
           <button id="process-btn" class="btn-gradient w-full mt-6">
             Merge PDFs
           </button>

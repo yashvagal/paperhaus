@@ -741,3 +741,139 @@ body.ph-has-current {
   font-weight: 700;
   color: var(--accent, #9c4a17);
 }
+
+/* Naming a file in the "File ready" panel. */
+.ph-done-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.ph-done-name strong {
+  min-width: 0;
+}
+.ph-done-rename {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2rem;
+  padding: 0 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--line, #e6d1b6);
+  background: transparent;
+  color: var(--accent, #9c4a17);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ph-done-rename:hover,
+.ph-done-rename:focus-visible {
+  border-color: var(--accent, #9c4a17);
+}
+.ph-done-form {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.ph-done-form[hidden],
+.ph-done-name[hidden],
+.ph-done-again[hidden],
+.ph-done-note[hidden] {
+  display: none;
+}
+.ph-done-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.ph-done-box {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong, var(--line, #e6d1b6));
+  background: var(--bg, #fff);
+  overflow: hidden;
+}
+.ph-done-box:focus-within {
+  border-color: var(--accent, #9c4a17);
+  box-shadow: 0 0 0 3px var(--accent-soft, rgba(156, 74, 23, 0.15));
+}
+.ph-done-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  padding: 0.55rem 0.2rem 0.55rem 0.8rem;
+}
+.ph-done-ext {
+  flex: none;
+  padding-right: 0.8rem;
+  color: var(--muted, #9ca3af);
+  font-weight: 400;
+}
+.ph-done-formbtns {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+.ph-done-cancel,
+.ph-done-save,
+.ph-done-again {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ph-done-cancel {
+  border: 1px solid var(--line, #e6d1b6);
+  background: transparent;
+  color: var(--text, inherit);
+}
+.ph-done-save {
+  border: 0;
+  background: var(--accent, #9c4a17);
+  color: var(--on-accent, #fff);
+}
+.ph-done-save:disabled {
+  opacity: 0.6;
+}
+.ph-done-again {
+  margin-top: 0.75rem;
+  margin-right: 0.5rem;
+  border: 1px solid var(--accent, #9c4a17);
+  background: transparent;
+  color: var(--accent, #9c4a17);
+  max-width: 100%;
+}
+.ph-done-again span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-done-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--bad, #b42318);
+}
+
+/* A tool's own message (e.g. "PDFs merged") sits above the File ready panel, so its OK
+   button is never covered on a phone. */
+#alert-modal {
+  z-index: 75;
+}

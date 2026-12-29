@@ -961,6 +961,43 @@
       });
   }
 
+  // ---------------------------------------------------------------- naming a kept file
+  function nameParts(name) {
+    var m = /^(.*?)(\.[A-Za-z0-9]{1,6})?$/.exec(String(name || ''));
+    return { base: m[1] || '', ext: m[2] || '' };
+  }
+  function cleanBase(s) {
+    return String(s || '')
+      .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 120);
+  }
+  /** Give a kept file a new name; its extension stays. A synced copy takes the new name too. */
+  function rename(id, newName) {
+    return getAny(id).then(function (rec) {
+      if (!rec) throw new Error('That file is not here any more.');
+      var ext = nameParts(rec.name).ext;
+      var base = cleanBase(newName);
+      if (ext && base.toLowerCase().slice(-ext.length) === ext.toLowerCase())
+        base = base.slice(0, -ext.length).trim();
+      if (!base) throw new Error('Type a name first.');
+      if (base + ext === rec.name) return rec;
+      rec.name = base + ext;
+      return store(rec).then(function () {
+        if (rec.kept && syncCached()) uploadSoon(rec);
+        var c = getCurrent();
+        if (c && inCurrent(rec.id))
+          setCurrent(
+            c.files.map(function (f) {
+              return f.id === rec.id ? rec : f;
+            })
+          );
+        return rec;
+      });
+    });
+  }
+
   // Several hand-offs of the same file can arrive at once (a download inside a frame, then the
   // page's own); queue them so the "kept once" check sees the first.
   var keepQ = Promise.resolve();
@@ -1549,7 +1586,16 @@
     ok.innerHTML = '<i class="ph ph-check" aria-hidden="true"></i>';
     head.appendChild(ok);
     var title = el('div', 'ph-done-title');
-    title.appendChild(el('strong', '', rec.name));
+    var nameRow = el('div', 'ph-done-name');
+    var nameText = el('strong', '', rec.name);
+    nameRow.appendChild(nameText);
+    var renameBtn = el('button', 'ph-done-rename');
+    renameBtn.type = 'button';
+    renameBtn.setAttribute('aria-label', 'Rename ' + rec.name);
+    renameBtn.innerHTML =
+      '<i class="ph ph-pencil-simple" aria-hidden="true"></i> Rename';
+    nameRow.appendChild(renameBtn);
+    title.appendChild(nameRow);
     var where =
       syncCached() && rec.size <= SYNC_LIMIT
         ? 'saved to My documents'
@@ -1563,6 +1609,103 @@
     x.addEventListener('click', closeDone);
     head.appendChild(x);
     panel.appendChild(head);
+
+    // Name it: the file in My documents (and what Email, Share and the next tools use) takes
+    // the new name; the copy already downloaded keeps its old one, so offer it again.
+    var form = el('form', 'ph-done-form');
+    form.hidden = true;
+    var label = el('label', 'ph-done-field');
+    label.appendChild(el('span', '', 'Name'));
+    var box = el('span', 'ph-done-box');
+    var input = el('input');
+    input.type = 'text';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.maxLength = 120;
+    box.appendChild(input);
+    var extText = nameParts(rec.name).ext;
+    if (extText) box.appendChild(el('span', 'ph-done-ext', extText));
+    label.appendChild(box);
+    form.appendChild(label);
+    var formBtns = el('div', 'ph-done-formbtns');
+    var cancelBtn = el('button', 'ph-done-cancel', 'Cancel');
+    cancelBtn.type = 'button';
+    var saveBtn = el('button', 'ph-done-save', 'Save name');
+    saveBtn.type = 'submit';
+    formBtns.appendChild(cancelBtn);
+    formBtns.appendChild(saveBtn);
+    form.appendChild(formBtns);
+    var note = el('p', 'ph-done-note');
+    note.hidden = true;
+    form.appendChild(note);
+    panel.appendChild(form);
+    var again = el('button', 'ph-done-again');
+    again.type = 'button';
+    again.hidden = true;
+    again.innerHTML =
+      '<i class="ph ph-download-simple" aria-hidden="true"></i> <span></span>';
+    panel.appendChild(again);
+
+    function openRename() {
+      panel.classList.add('is-held');
+      input.value = nameParts(rec.name).base;
+      note.hidden = true;
+      form.hidden = false;
+      nameRow.hidden = true;
+      input.focus();
+      input.select();
+    }
+    function closeRename() {
+      form.hidden = true;
+      nameRow.hidden = false;
+      renameBtn.focus();
+    }
+    renameBtn.addEventListener('click', openRename);
+    cancelBtn.addEventListener('click', closeRename);
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        closeRename();
+      }
+    });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      saveBtn.disabled = true;
+      rename(rec.id, input.value).then(
+        function (r) {
+          saveBtn.disabled = false;
+          rec.name = r.name;
+          nameText.textContent = r.name;
+          renameBtn.setAttribute('aria-label', 'Rename ' + r.name);
+          closeRename();
+          again.querySelector('span').textContent = 'Download as ' + r.name;
+          again.hidden = false;
+          toast('Renamed to ' + r.name);
+        },
+        function (err) {
+          saveBtn.disabled = false;
+          note.textContent = (err && err.message) || 'Could not rename it.';
+          note.hidden = false;
+        }
+      );
+    });
+    again.addEventListener('click', function () {
+      getAny(rec.id).then(function (r) {
+        var blob = (r && r.blob) || rec.blob;
+        if (!blob) return;
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = rec.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 4000);
+      });
+    });
+
     var mailBtn = el('button', 'ph-done-mail');
     mailBtn.type = 'button';
     mailBtn.innerHTML =
@@ -1595,7 +1738,8 @@
         held = true;
       });
       setTimeout(function () {
-        if (panel === mine && !held) closeDone();
+        if (panel === mine && !held && !mine.classList.contains('is-held'))
+          closeDone();
       }, 4500);
     }
     if (steps.length && !compact) {
@@ -1796,6 +1940,7 @@
     shareFile: shareFile,
     emailFile: emailFile,
     pickDocuments: pickDocuments,
+    rename: rename,
     keep: function (blob, name, opts) {
       var p = keepQ.then(function () {
         return keep(blob, name, opts);

@@ -404,3 +404,69 @@
   outline-offset: 6px;
   border-radius: 12px;
 }
+
+/* Renaming a document in the viewer. */
+.dv-rename {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.dv-rename[hidden],
+.dv-name[hidden],
+.dv-rename-err[hidden] {
+  display: none;
+}
+.dv-rename-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.dv-rename-box {
+  flex: 1 1 14rem;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong, var(--line, #374151));
+  background: var(--bg, transparent);
+  overflow: hidden;
+}
+.dv-rename-box:focus-within {
+  border-color: var(--accent, #818cf8);
+  box-shadow: 0 0 0 3px var(--accent-soft, rgba(129, 140, 248, 0.2));
+}
+.dv-rename-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  padding: 0.5rem 0.2rem 0.5rem 0.8rem;
+}
+.dv-rename-ext {
+  flex: none;
+  padding-right: 0.8rem;
+  color: var(--muted, #9ca3af);
+}
+.dv-rename-btns {
+  display: flex;
+  gap: 0.4rem;
+}
+.dv-rename-btns .dc-btn {
+  min-height: 2.75rem;
+}
+.dv-rename-err {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--bad, #f87171);
+}
