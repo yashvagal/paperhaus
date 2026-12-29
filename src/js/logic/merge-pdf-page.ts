@@ -693,6 +693,34 @@ onPageReady(() => {
     });
   }
 
+  // PDFs already kept in the account (made here, added, or synced from another device).
+  const fromDocs = document.getElementById('merge-from-docs');
+  type PickFlow = {
+    pickDocuments?: (o: { kind: string; multiple: boolean }) => Promise<File[]>;
+  };
+  const flow = (): PickFlow | undefined =>
+    (window as unknown as { paperhausFlow?: PickFlow }).paperhausFlow;
+  if (fromDocs) {
+    // The account script can load after this page's script: show the button once it is there.
+    fromDocs.hidden = true;
+    let tries = 0;
+    const reveal = (): void => {
+      if (flow()?.pickDocuments) fromDocs.hidden = false;
+      else if (++tries < 50) setTimeout(reveal, 100);
+    };
+    reveal();
+    fromDocs.addEventListener('click', async () => {
+      const picked =
+        (await flow()?.pickDocuments?.({ kind: 'pdf', multiple: true })) || [];
+      if (!picked.length) return;
+      state.files = [
+        ...itemsInListOrder(document.getElementById('file-list'), state.files),
+        ...picked,
+      ];
+      await updateUI();
+    });
+  }
+
   if (addMoreBtn) {
     addMoreBtn.addEventListener('click', () => {
       fileInput.value = '';

@@ -150,7 +150,9 @@ nav[data-simple-nav] {
     bottom: 0;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    padding: 0.4rem max(0.5rem, env(safe-area-inset-left, 0px)) calc(0.45rem + env(safe-area-inset-bottom, 0px)) max(0.5rem, env(safe-area-inset-right, 0px));
+    padding: 0.4rem max(0.5rem, env(safe-area-inset-left, 0px))
+      calc(0.45rem + env(safe-area-inset-bottom, 0px))
+      max(0.5rem, env(safe-area-inset-right, 0px));
     background: color-mix(in srgb, var(--bg, #111827) 92%, transparent);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
@@ -230,7 +232,9 @@ nav[data-simple-nav] {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: max(12vh, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 12px max(12px, env(safe-area-inset-left, 0px));
+  padding: max(12vh, env(safe-area-inset-top, 0px))
+    max(12px, env(safe-area-inset-right, 0px)) 12px
+    max(12px, env(safe-area-inset-left, 0px));
 }
 .ph-search {
   width: min(40rem, 100%);
@@ -529,7 +533,10 @@ body.ph-has-current {
   z-index: 1100;
   display: grid;
   place-items: center;
-  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  padding: max(16px, env(safe-area-inset-top, 0px))
+    max(16px, env(safe-area-inset-right, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px))
+    max(16px, env(safe-area-inset-left, 0px));
   background: rgba(30, 20, 12, 0.45);
 }
 .ph-mail-card {
@@ -671,4 +678,66 @@ body.ph-has-current {
   font-weight: 600;
   text-align: center;
   box-shadow: 0 12px 24px -12px rgba(0, 0, 0, 0.5);
+}
+
+/* Pick from My documents (flow.js pickDocuments; Merge) */
+.ph-pick-search {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong, #e6d1b6);
+  background: var(--bg, #fff);
+  color: inherit;
+  font: inherit;
+}
+.ph-pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-height: min(50vh, 26rem);
+  overflow-y: auto;
+}
+.ph-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 3rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--line, #ecdcc4);
+  background: var(--bg, transparent);
+  cursor: pointer;
+}
+.ph-pick-row:has(input:checked) {
+  border-color: var(--accent, #9c4a17);
+  background: var(--accent-soft, rgba(156, 74, 23, 0.08));
+}
+.ph-pick-row input {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+  accent-color: var(--accent, #9c4a17);
+}
+.ph-pick-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ph-pick-text strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ph-pick-text small {
+  font-size: 0.8rem;
+  color: var(--text-2, var(--muted, #6b5646));
+}
+.ph-pick-order {
+  flex: none;
+  min-width: 1.5rem;
+  text-align: center;
+  font-weight: 700;
+  color: var(--accent, #9c4a17);
 }

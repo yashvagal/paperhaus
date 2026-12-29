@@ -18,7 +18,10 @@
   var DB = 'paperhaus-flow';
   // Build version from this script's address, for /tools-index.json (the service worker keeps
   // .json cache-first, so each build fetches it at a new address).
-  var BUILD_V = ((document.currentScript && document.currentScript.src) || '').split('?v=')[1] || '';
+  var BUILD_V =
+    ((document.currentScript && document.currentScript.src) || '').split(
+      '?v='
+    )[1] || '';
   var MAX_FILES = 30;
   var MAX_BYTES = 200 * 1024 * 1024;
 
@@ -102,7 +105,8 @@
       var drop = [];
       all.forEach(function (r) {
         var stale = !r.kept && Date.now() - r.at > 3600000 && !inCurrent(r.id);
-        if (stale || kept >= MAX_FILES || total + r.size > MAX_BYTES) drop.push(r.id);
+        if (stale || kept >= MAX_FILES || total + r.size > MAX_BYTES)
+          drop.push(r.id);
         else {
           total += r.size;
           if (r.kept) kept++;
@@ -123,7 +127,10 @@
       s.delete(id);
     });
     var remote = syncCached()
-      ? fetch('/api/files/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin' }).catch(function () {})
+      ? fetch('/api/files/' + encodeURIComponent(id), {
+          method: 'DELETE',
+          credentials: 'same-origin',
+        }).catch(function () {})
       : null;
     statusP = null;
     return Promise.all([local, remote]);
@@ -135,7 +142,10 @@
       s.clear();
     });
     var remote = syncCached()
-      ? fetch('/api/files', { method: 'DELETE', credentials: 'same-origin' }).catch(function () {})
+      ? fetch('/api/files', {
+          method: 'DELETE',
+          credentials: 'same-origin',
+        }).catch(function () {})
       : null;
     return Promise.all([local, remote]);
   }
@@ -165,7 +175,10 @@
   }
 
   function api(path, init) {
-    return fetch('/api/files' + path, Object.assign({ credentials: 'same-origin' }, init || {})).then(function (r) {
+    return fetch(
+      '/api/files' + path,
+      Object.assign({ credentials: 'same-origin' }, init || {})
+    ).then(function (r) {
       if (!r.ok) throw new Error('sync ' + r.status);
       return r;
     });
@@ -197,7 +210,13 @@
           return r.json();
         })
         .then(function (j) {
-          return crypto.subtle.importKey('raw', unb64(j.key), 'AES-GCM', false, ['encrypt', 'decrypt']);
+          return crypto.subtle.importKey(
+            'raw',
+            unb64(j.key),
+            'AES-GCM',
+            false,
+            ['encrypt', 'decrypt']
+          );
         })
         .catch(function (e) {
           keyP = null;
@@ -210,19 +229,25 @@
   function seal(bytes) {
     return key().then(function (k) {
       var iv = crypto.getRandomValues(new Uint8Array(12));
-      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, bytes).then(function (ct) {
-        var out = new Uint8Array(12 + ct.byteLength);
-        out.set(iv, 0);
-        out.set(new Uint8Array(ct), 12);
-        return out;
-      });
+      return crypto.subtle
+        .encrypt({ name: 'AES-GCM', iv: iv }, k, bytes)
+        .then(function (ct) {
+          var out = new Uint8Array(12 + ct.byteLength);
+          out.set(iv, 0);
+          out.set(new Uint8Array(ct), 12);
+          return out;
+        });
     });
   }
 
   function unseal(buf) {
     var u = new Uint8Array(buf);
     return key().then(function (k) {
-      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(0, 12) }, k, u.subarray(12));
+      return crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: u.subarray(0, 12) },
+        k,
+        u.subarray(12)
+      );
     });
   }
 
@@ -241,19 +266,33 @@
     var waits = [4000, 20000, 90000];
     (function go(i) {
       upload(rec).catch(function () {
-        if (i < waits.length) setTimeout(function () {
-          go(i + 1);
-        }, waits[i]);
+        if (i < waits.length)
+          setTimeout(function () {
+            go(i + 1);
+          }, waits[i]);
       });
     })(0);
   }
   function uploadNow(rec) {
     if (!rec.blob || rec.size > SYNC_LIMIT) return Promise.resolve(false);
-    var meta = JSON.stringify({ name: rec.name, type: rec.type, tool: rec.tool, what: rec.what, size: rec.size });
-    return Promise.all([rec.blob.arrayBuffer().then(seal), seal(enc.encode(meta))]).then(function (both) {
+    var meta = JSON.stringify({
+      name: rec.name,
+      type: rec.type,
+      tool: rec.tool,
+      what: rec.what,
+      size: rec.size,
+    });
+    return Promise.all([
+      rec.blob.arrayBuffer().then(seal),
+      seal(enc.encode(meta)),
+    ]).then(function (both) {
       return api('/' + rec.id, {
         method: 'PUT',
-        headers: { 'x-ph-meta': b64(both[1]), 'x-ph-at': String(rec.at), 'content-type': 'application/octet-stream' },
+        headers: {
+          'x-ph-meta': b64(both[1]),
+          'x-ph-at': String(rec.at),
+          'content-type': 'application/octet-stream',
+        },
         body: both[0],
       }).then(function () {
         statusP = null;
@@ -269,7 +308,10 @@
       return api('/rec/' + kind + '/' + id, {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ at: obj.createdAt || Date.now(), data: b64(ct) }),
+        body: JSON.stringify({
+          at: obj.createdAt || Date.now(),
+          data: b64(ct),
+        }),
       }).then(function () {
         return true;
       });
@@ -277,9 +319,11 @@
   }
   function deleteRecord(kind, id) {
     if (!syncCached()) return Promise.resolve(false);
-    return api('/rec/' + kind + '/' + id, { method: 'DELETE' }).then(function () {
-      return true;
-    });
+    return api('/rec/' + kind + '/' + id, { method: 'DELETE' }).then(
+      function () {
+        return true;
+      }
+    );
   }
   function listRecords(kind) {
     if (!syncCached()) return Promise.resolve([]);
@@ -339,14 +383,21 @@
 
   /** Send signing requests made here that the account does not have yet. */
   function catchUpSent() {
-    return Promise.all([localSent(), api('/rec/sent').then(function (r) { return r.json(); })]).then(function (both) {
+    return Promise.all([
+      localSent(),
+      api('/rec/sent').then(function (r) {
+        return r.json();
+      }),
+    ]).then(function (both) {
       var there = {};
       (both[1].items || []).forEach(function (it) {
         there[it.id] = 1;
       });
       var now = Date.now();
       var todo = both[0].filter(function (s) {
-        return s && s.id && !there[s.id] && (s.retainUntil || s.expires || 0) > now;
+        return (
+          s && s.id && !there[s.id] && (s.retainUntil || s.expires || 0) > now
+        );
       });
       return todo.reduce(function (p, s) {
         return p.then(function () {
@@ -371,17 +422,25 @@
       var room = SYNC_FILES - st.files.length;
       return list().then(function (all) {
         var todo = all.filter(function (r) {
-          return r.kept && !there[r.id] && r.size <= SYNC_LIMIT && (room > 0 || r.at > oldest);
+          return (
+            r.kept &&
+            !there[r.id] &&
+            r.size <= SYNC_LIMIT &&
+            (room > 0 || r.at > oldest)
+          );
         });
         todo = todo.slice(0, SYNC_FILES);
         if (!todo.length) return;
-        return todo.reverse().reduce(function (p, r) {
-          return p.then(function () {
-            return upload(r).catch(function () {});
+        return todo
+          .reverse()
+          .reduce(function (p, r) {
+            return p.then(function () {
+              return upload(r).catch(function () {});
+            });
+          }, Promise.resolve())
+          .then(function () {
+            return syncStatus(true);
           });
-        }, Promise.resolve()).then(function () {
-          return syncStatus(true);
-        });
       });
     });
   }
@@ -395,7 +454,17 @@
           return unseal(unb64(f.meta))
             .then(function (m) {
               var j = JSON.parse(dec.decode(m));
-              return { id: f.id, name: j.name || 'file', type: j.type || '', size: j.size || f.size, at: f.at, tool: j.tool || '', what: j.what || '', kept: true, remote: true };
+              return {
+                id: f.id,
+                name: j.name || 'file',
+                type: j.type || '',
+                size: j.size || f.size,
+                at: f.at,
+                tool: j.tool || '',
+                what: j.what || '',
+                kept: true,
+                remote: true,
+              };
             })
             .catch(function () {
               return null;
@@ -409,7 +478,12 @@
 
   /** Recent here plus synced files from other devices, newest first. */
   function listAll() {
-    return Promise.all([list(), remoteList().catch(function () { return []; })]).then(function (both) {
+    return Promise.all([
+      list(),
+      remoteList().catch(function () {
+        return [];
+      }),
+    ]).then(function (both) {
       var have = {};
       both[0].forEach(function (r) {
         have[r.id] = 1;
@@ -430,14 +504,21 @@
   function getAny(id) {
     return get(id).then(function (rec) {
       if (rec || !syncCached()) return rec;
-      return Promise.all([api('/' + id).then(function (r) { return r.arrayBuffer(); }), remoteList()])
+      return Promise.all([
+        api('/' + id).then(function (r) {
+          return r.arrayBuffer();
+        }),
+        remoteList(),
+      ])
         .then(function (both) {
           var info = both[1].filter(function (r) {
             return r.id === id;
           })[0];
           if (!info) return null;
           return unseal(both[0]).then(function (plain) {
-            var r = Object.assign({}, info, { blob: new Blob([plain], { type: info.type }) });
+            var r = Object.assign({}, info, {
+              blob: new Blob([plain], { type: info.type }),
+            });
             delete r.remote;
             r.size = r.blob.size;
             return store(r).then(function () {
@@ -466,26 +547,29 @@
         st.files.forEach(function (f) {
           there[f.id] = 1;
         });
-        return list().then(function (all) {
-          var todo = all.filter(function (r) {
-            return r.kept && !there[r.id];
-          });
-          // Oldest first, so the server keeps the newest when it trims.
-          return todo.reverse().reduce(function (p, r) {
-            return p.then(function () {
-              return upload(r).catch(function () {});
+        return list()
+          .then(function (all) {
+            var todo = all.filter(function (r) {
+              return r.kept && !there[r.id];
             });
-          }, Promise.resolve());
-        }).then(function () {
-          return syncStatus(true);
-        });
+            // Oldest first, so the server keeps the newest when it trims.
+            return todo.reverse().reduce(function (p, r) {
+              return p.then(function () {
+                return upload(r).catch(function () {});
+              });
+            }, Promise.resolve());
+          })
+          .then(function () {
+            return syncStatus(true);
+          });
       });
     });
   }
 
   function b64(u8) {
     var s = '';
-    for (var i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    for (var i = 0; i < u8.length; i += 0x8000)
+      s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
     return btoa(s);
   }
   function unb64(s) {
@@ -518,15 +602,39 @@
   // ---------------------------------------------------------------- what to do next
 
   var PDF_STEPS = [
-    ['request-signatures?mode=me', 'Sign it', 'Sign it yourself and download it.'],
-    ['request-signatures?mode=meothers', 'Sign it with others', 'You sign first, then they get an email.'],
-    ['request-signatures?mode=others', 'Get it signed by others', 'They get an email. You get it back signed.'],
+    [
+      'request-signatures?mode=me',
+      'Sign it',
+      'Sign it yourself and download it.',
+    ],
+    [
+      'request-signatures?mode=meothers',
+      'Sign it with others',
+      'You sign first, then they get an email.',
+    ],
+    [
+      'request-signatures?mode=others',
+      'Get it signed by others',
+      'They get an email. You get it back signed.',
+    ],
     ['compress-pdf', 'Make smaller', 'Easier to email.'],
-    ['protect-pdf', 'Add a password', 'Only people with the password can open it.'],
+    [
+      'protect-pdf',
+      'Add a password',
+      'Only people with the password can open it.',
+    ],
     ['pdf-multi-tool', 'Pages', 'Merge, reorder, rotate, delete or split.'],
-    ['redact-pdf', 'Black out details', 'Hide private information before sharing.'],
+    [
+      'redact-pdf',
+      'Black out details',
+      'Hide private information before sharing.',
+    ],
     ['pdf-to-word', 'Turn into Word', 'An editable .docx.'],
-    ['page-numbers', 'Add page numbers', 'Numbers in the corner of every page.'],
+    [
+      'page-numbers',
+      'Add page numbers',
+      'Numbers in the corner of every page.',
+    ],
     ['summarize-pdf', 'Summarize', 'Key points, written on this device.'],
   ];
   var IMAGE_STEPS = [
@@ -535,25 +643,46 @@
     ['resize-image', 'Resize', 'Pixels, percent, or a post or profile size.'],
     ['convert-image', 'Change the type', 'To JPG, PNG or WebP.'],
     ['remove-photo-info', 'Remove photo info', 'Location, camera and date.'],
-    ['scan-document', 'Clean up as a scan', 'Crop, straighten and remove shadows.'],
+    [
+      'scan-document',
+      'Clean up as a scan',
+      'Crop, straighten and remove shadows.',
+    ],
   ];
   var OFFICE_STEPS = [
     ['compress-office', 'Make smaller', 'Shrinks the pictures inside.'],
   ];
-  var VIDEO_STEPS = [['compress-video', 'Make smaller', 'For email, WhatsApp and uploads.']];
+  var VIDEO_STEPS = [
+    ['compress-video', 'Make smaller', 'For email, WhatsApp and uploads.'],
+  ];
 
   function kindOf(name, type) {
     var n = String(name).toLowerCase();
     if (type === 'application/pdf' || /\.pdf$/.test(n)) return 'pdf';
-    if (/^image\//.test(type || '') || /\.(png|jpe?g|webp|heic|heif|gif|bmp|tiff?|avif)$/.test(n)) return 'image';
+    if (
+      /^image\//.test(type || '') ||
+      /\.(png|jpe?g|webp|heic|heif|gif|bmp|tiff?|avif)$/.test(n)
+    )
+      return 'image';
     if (/\.(docx|pptx|xlsx|odt|odp|ods)$/.test(n)) return 'office';
-    if (/^video\//.test(type || '') || /\.(mp4|mov|m4v|webm|mkv)$/.test(n)) return 'video';
+    if (/^video\//.test(type || '') || /\.(mp4|mov|m4v|webm|mkv)$/.test(n))
+      return 'video';
     return 'other';
   }
 
   function stepsFor(kind) {
-    var here = (location.pathname.match(/\/([^/]+?)(?:\.html)?\/?$/) || [])[1] || '';
-    var steps = kind === 'pdf' ? PDF_STEPS : kind === 'image' ? IMAGE_STEPS : kind === 'office' ? OFFICE_STEPS : kind === 'video' ? VIDEO_STEPS : [];
+    var here =
+      (location.pathname.match(/\/([^/]+?)(?:\.html)?\/?$/) || [])[1] || '';
+    var steps =
+      kind === 'pdf'
+        ? PDF_STEPS
+        : kind === 'image'
+          ? IMAGE_STEPS
+          : kind === 'office'
+            ? OFFICE_STEPS
+            : kind === 'video'
+              ? VIDEO_STEPS
+              : [];
     return steps.filter(function (s) {
       return s[0] !== here;
     });
@@ -561,7 +690,14 @@
 
   function toolHref(page, ids) {
     var parts = String(page).split('?');
-    return '/' + parts[0] + '.html?' + (parts[1] ? parts[1] + '&' : '') + 'ph-file=' + encodeURIComponent(ids.join(','));
+    return (
+      '/' +
+      parts[0] +
+      '.html?' +
+      (parts[1] ? parts[1] + '&' : '') +
+      'ph-file=' +
+      encodeURIComponent(ids.join(','))
+    );
   }
 
   // ---------------------------------------------------------------- watching for saved files
@@ -573,7 +709,9 @@
   }
 
   // My documents and the viewer only hand out files that are already kept: don't keep them twice.
-  var KEEP_OFF = /^\/(my-documents|view-document)(\.html)?$/.test(location.pathname);
+  var KEEP_OFF = /^\/(my-documents|view-document)(\.html)?$/.test(
+    location.pathname
+  );
   var last = { name: '', at: 0 };
   function seen(a) {
     try {
@@ -649,7 +787,10 @@
       win.document.addEventListener(
         'click',
         function (e) {
-          var a = e.target && e.target.closest ? e.target.closest('a[download]') : null;
+          var a =
+            e.target && e.target.closest
+              ? e.target.closest('a[download]')
+              : null;
           if (a && e.isTrusted) seen(a);
         },
         true
@@ -661,7 +802,8 @@
         var share0 = nav.share;
         nav.share = function (data) {
           try {
-            var files = data && data.files ? Array.prototype.slice.call(data.files) : [];
+            var files =
+              data && data.files ? Array.prototype.slice.call(data.files) : [];
             files.forEach(function (f) {
               saved(f, f.name);
             });
@@ -694,7 +836,11 @@
     n.setAttribute('role', 'status');
     n.appendChild(el('strong', '', 'Send it within 10 minutes'));
     n.appendChild(
-      el('span', '', 'Android removes shared files after about 10 minutes, so a draft left for later loses its attachment. To finish later, download the file and attach it from Downloads. It is also kept in My documents.')
+      el(
+        'span',
+        '',
+        'Android removes shared files after about 10 minutes, so a draft left for later loses its attachment. To finish later, download the file and attach it from Downloads. It is also kept in My documents.'
+      )
     );
     if (lastShared) {
       var em = el('button', 'ph-share-note-mail', 'Email it instead');
@@ -725,7 +871,8 @@
     f.__phFrame = true;
     var go = function () {
       try {
-        if (f.contentWindow && f.contentWindow.document) hookWindow(f.contentWindow);
+        if (f.contentWindow && f.contentWindow.document)
+          hookWindow(f.contentWindow);
       } catch (e) {
         /* cross-origin */
       }
@@ -735,7 +882,8 @@
   }
   function scanFrames(root) {
     if (root.tagName === 'IFRAME') hookFrame(root);
-    if (root.querySelectorAll) Array.prototype.forEach.call(root.querySelectorAll('iframe'), hookFrame);
+    if (root.querySelectorAll)
+      Array.prototype.forEach.call(root.querySelectorAll('iframe'), hookFrame);
   }
   if (!KEEP_OFF) {
     new MutationObserver(function (muts) {
@@ -750,13 +898,21 @@
 
   /** Share a file with the phone's Share sheet. Resolves 'shared', 'cancelled', 'again' (tap again) or 'none'. */
   function shareFile(blob, name, type) {
-    var f = null;
+    var f;
     try {
-      f = new File([blob], name || 'file', { type: type || blob.type || guessType(name) });
+      f = new File([blob], name || 'file', {
+        type: type || blob.type || guessType(name),
+      });
     } catch (e) {
       f = null;
     }
-    if (!f || !navigator.share || !navigator.canShare || !navigator.canShare({ files: [f] })) return Promise.resolve('none');
+    if (
+      !f ||
+      !navigator.share ||
+      !navigator.canShare ||
+      !navigator.canShare({ files: [f] })
+    )
+      return Promise.resolve('none');
     return navigator.share({ files: [f], title: f.name }).then(
       function () {
         return 'shared';
@@ -788,7 +944,12 @@
     return list()
       .then(function (all) {
         var twin = all.filter(function (r) {
-          return r.kept && r.name === name && r.size === blob.size && Date.now() - r.at < 30 * 60000;
+          return (
+            r.kept &&
+            r.name === name &&
+            r.size === blob.size &&
+            Date.now() - r.at < 30 * 60000
+          );
         })[0];
         return twin || put(blob, name, { tool: opts.tool || toolName() });
       })
@@ -814,6 +975,182 @@
       });
   }
 
+  // ---------------------------------------------------------------- pick from My documents
+  // Lets a tool take files already kept in the account (made here, added, or synced from
+  // another device) instead of only files on this device. Used by Merge.
+  // opts.kind: 'pdf' | 'image' | ... (kindOf); opts.multiple. Resolves to File[] ([] if closed).
+  function pickDocuments(opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      var done = false;
+      var box = el('div', 'ph-mail ph-pick');
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      box.setAttribute('aria-labelledby', 'ph-pick-h');
+      var card = el('div', 'ph-mail-card');
+      var head = el('div', 'ph-mail-head');
+      var h = el('h2', '', 'From My documents');
+      h.id = 'ph-pick-h';
+      var x = el('button', 'ph-mail-x');
+      x.type = 'button';
+      x.setAttribute('aria-label', 'Close');
+      x.innerHTML = '<i class="ph ph-x" aria-hidden="true"></i>';
+      head.append(h, x);
+      var note = el('p', 'ph-mail-note', 'Loading your documents...');
+      var search = document.createElement('input');
+      search.type = 'search';
+      search.className = 'ph-pick-search';
+      search.placeholder = 'Search your documents';
+      search.setAttribute('aria-label', 'Search your documents');
+      search.hidden = true;
+      var listEl = el('div', 'ph-pick-list');
+      listEl.setAttribute('role', 'group');
+      var err = el('p', 'ph-mail-err');
+      err.setAttribute('role', 'alert');
+      var add = el('button', 'btn-gradient ph-mail-send', 'Add');
+      add.type = 'button';
+      add.disabled = true;
+      card.append(head, note, search, listEl, err, add);
+      box.appendChild(card);
+      document.body.appendChild(box);
+
+      function finish(files) {
+        if (done) return;
+        done = true;
+        box.remove();
+        document.removeEventListener('keydown', keys);
+        resolve(files || []);
+      }
+      function keys(e) {
+        if (e.key === 'Escape') finish([]);
+      }
+      document.addEventListener('keydown', keys);
+      x.addEventListener('click', function () {
+        finish([]);
+      });
+      box.addEventListener('click', function (e) {
+        if (e.target === box) finish([]);
+      });
+
+      var picked = [];
+      function syncAdd() {
+        add.disabled = !picked.length;
+        add.textContent = picked.length
+          ? 'Add ' +
+            picked.length +
+            (picked.length === 1 ? ' document' : ' documents')
+          : 'Add';
+      }
+
+      // Local files first, plus files synced from other devices that aren't here yet.
+      // The same list as My documents: kept files here and synced from other devices.
+      listAll()
+        .then(function (rows) {
+          var seen = {};
+          var all = [];
+          rows.forEach(function (r) {
+            if (!r || seen[r.id] || !r.kept) return;
+            if (opts.kind && kindOf(r.name, r.type || '') !== opts.kind) return;
+            seen[r.id] = 1;
+            all.push(r);
+          });
+          if (!all.length) {
+            note.textContent =
+              'No ' +
+              (opts.kind === 'pdf' ? 'PDFs' : 'documents') +
+              ' in My documents yet. Files you make or save in Paperhaus show up here.';
+            return;
+          }
+          note.textContent = opts.multiple
+            ? 'Tick the documents to add, in the order you want them.'
+            : 'Pick a document.';
+          search.hidden = all.length < 8;
+          all.forEach(function (r) {
+            var row = el('label', 'ph-pick-row');
+            var cb = document.createElement('input');
+            cb.type = opts.multiple ? 'checkbox' : 'radio';
+            cb.name = 'ph-pick';
+            var txt = el('span', 'ph-pick-text');
+            txt.appendChild(el('strong', '', r.name));
+            txt.appendChild(
+              el(
+                'small',
+                '',
+                new Date(r.at).toLocaleDateString(undefined, {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                }) +
+                  (r.size ? ' · ' + size(r.size) : '') +
+                  (r.tool ? ' · ' + r.tool : '')
+              )
+            );
+            var order = el('span', 'ph-pick-order');
+            order.setAttribute('aria-hidden', 'true');
+            row.append(cb, txt, order);
+            row.dataset.name = r.name.toLowerCase();
+            cb.addEventListener('change', function () {
+              if (!opts.multiple) picked = [];
+              picked = picked.filter(function (p) {
+                return p !== r.id;
+              });
+              if (cb.checked) picked.push(r.id);
+              listEl.querySelectorAll('.ph-pick-row').forEach(function (rowEl) {
+                var i = picked.indexOf(rowEl.dataset.id);
+                rowEl.querySelector('.ph-pick-order').textContent =
+                  opts.multiple && i >= 0 ? String(i + 1) : '';
+              });
+              syncAdd();
+            });
+            row.dataset.id = r.id;
+            listEl.appendChild(row);
+          });
+          search.addEventListener('input', function () {
+            var q = search.value.trim().toLowerCase();
+            listEl.querySelectorAll('.ph-pick-row').forEach(function (rowEl) {
+              rowEl.hidden = !!q && rowEl.dataset.name.indexOf(q) < 0;
+            });
+          });
+        })
+        .catch(function () {
+          note.textContent = 'Could not open My documents. Try again.';
+        });
+
+      add.addEventListener('click', function () {
+        if (!picked.length) return;
+        add.disabled = true;
+        add.textContent = 'Getting them...';
+        err.textContent = '';
+        Promise.all(picked.map(getAny)).then(function (recs) {
+          var files = recs
+            .filter(function (r) {
+              return r && r.blob;
+            })
+            .map(function (r) {
+              return new File([r.blob], r.name, {
+                type: r.type || r.blob.type,
+                lastModified: r.at,
+              });
+            });
+          if (files.length < picked.length) {
+            err.textContent = files.length
+              ? 'Some documents could not be fetched (another device may not have synced yet). The rest were added.'
+              : 'Could not get those documents. Check your connection and try again.';
+            if (!files.length) {
+              syncAdd();
+              return;
+            }
+            setTimeout(function () {
+              finish(files);
+            }, 1800);
+            return;
+          }
+          finish(files);
+        });
+      });
+    });
+  }
+
   // ---------------------------------------------------------------- Email it
   // Send a file as an attachment from the person's connected Gmail (the same connection Sign
   // uses, gmail.send only). Unlike the phone's Share sheet, nothing depends on another app
@@ -824,7 +1161,10 @@
   var mailBox = null;
 
   function mailJSON(url, opts) {
-    return fetch(url, Object.assign({ credentials: 'same-origin' }, opts || {})).then(function (r) {
+    return fetch(
+      url,
+      Object.assign({ credentials: 'same-origin' }, opts || {})
+    ).then(function (r) {
       return r.json().then(
         function (j) {
           j.httpStatus = r.status;
@@ -838,17 +1178,24 @@
   }
   function recentTo() {
     try {
-      return JSON.parse(localStorage.getItem('paperhaus-mail-to') || '[]').slice(0, 8);
+      return JSON.parse(
+        localStorage.getItem('paperhaus-mail-to') || '[]'
+      ).slice(0, 8);
     } catch (e) {
       return [];
     }
   }
   function rememberTo(list) {
     try {
-      var all = list.concat(recentTo().filter(function (x) {
-        return list.indexOf(x) < 0;
-      }));
-      localStorage.setItem('paperhaus-mail-to', JSON.stringify(all.slice(0, 8)));
+      var all = list.concat(
+        recentTo().filter(function (x) {
+          return list.indexOf(x) < 0;
+        })
+      );
+      localStorage.setItem(
+        'paperhaus-mail-to',
+        JSON.stringify(all.slice(0, 8))
+      );
     } catch (e) {
       /* fine without it */
     }
@@ -911,36 +1258,63 @@
       bodyHost.appendChild(el('p', 'ph-mail-note', text));
     }
     if (blob.size > MAIL_MAX) {
-      say('This file is ' + size(blob.size) + '. Gmail takes files up to about 18 MB, so make it smaller first (Make smaller), or use Share.');
+      say(
+        'This file is ' +
+          size(blob.size) +
+          '. Gmail takes files up to about 18 MB, so make it smaller first (Make smaller), or use Share.'
+      );
       return;
     }
     say('Getting your Gmail...');
     var load = function () {
-      return mailJSON('/api/mail/status').then(function (st) {
-        if (!mailBox || mailBox !== box) return;
-        if (!st.configured) return say('Sending email is not set up on this Paperhaus. Use Share or Download instead.');
-        if (!st.connected || !st.accounts || !st.accounts.length) return askConnect();
-        form(st);
-      }, function () {
-        say('Could not reach Paperhaus. Check your connection and try again.');
-      });
+      return mailJSON('/api/mail/status').then(
+        function (st) {
+          if (!mailBox || mailBox !== box) return;
+          if (!st.configured)
+            return say(
+              'Sending email is not set up on this Paperhaus. Use Share or Download instead.'
+            );
+          if (!st.connected || !st.accounts || !st.accounts.length)
+            return askConnect();
+          form(st);
+        },
+        function () {
+          say(
+            'Could not reach Paperhaus. Check your connection and try again.'
+          );
+        }
+      );
     };
 
     function askConnect() {
       bodyHost.textContent = '';
-      bodyHost.appendChild(el('p', 'ph-mail-note', 'Connect your Gmail to send files from your own address. Paperhaus only gets permission to send email, not to read it.'));
+      bodyHost.appendChild(
+        el(
+          'p',
+          'ph-mail-note',
+          'Connect your Gmail to send files from your own address. Paperhaus only gets permission to send email, not to read it.'
+        )
+      );
       var b = el('button', 'btn-gradient ph-mail-send', 'Connect Gmail');
       b.type = 'button';
       b.addEventListener('click', function () {
-        var w = window.open('/api/mail/connect', 'paperhaus-gmail', 'width=520,height=680');
-        if (!w) return say('Your browser blocked the Google sign-in window. Allow pop-ups for Paperhaus and try again.');
+        var w = window.open(
+          '/api/mail/connect',
+          'paperhaus-gmail',
+          'width=520,height=680'
+        );
+        if (!w)
+          return say(
+            'Your browser blocked the Google sign-in window. Allow pop-ups for Paperhaus and try again.'
+          );
         var finish = function () {
           window.removeEventListener('message', onMsg);
           clearInterval(timer);
           load();
         };
         var onMsg = function (e) {
-          if (e.origin === location.origin && e.data && e.data.paperhausGmail) finish();
+          if (e.origin === location.origin && e.data && e.data.paperhausGmail)
+            finish();
         };
         window.addEventListener('message', onMsg);
         var timer = setInterval(function () {
@@ -980,7 +1354,12 @@
       var msg = document.createElement('textarea');
       msg.rows = 3;
       msg.value = 'Hi,\n\nHere is ' + name + '.\n';
-      bodyHost.append(field('To', to), list, field('Subject', subj), field('Message', msg));
+      bodyHost.append(
+        field('To', to),
+        list,
+        field('Subject', subj),
+        field('Message', msg)
+      );
       var from = null;
       if (st.accounts.length > 1) {
         from = document.createElement('select');
@@ -993,7 +1372,9 @@
         });
         bodyHost.appendChild(field('From', from));
       } else {
-        bodyHost.appendChild(el('p', 'ph-mail-from', 'Sends from ' + st.accounts[0].gmail));
+        bodyHost.appendChild(
+          el('p', 'ph-mail-from', 'Sends from ' + st.accounts[0].gmail)
+        );
       }
       var err = el('p', 'ph-mail-err');
       err.setAttribute('role', 'alert');
@@ -1012,11 +1393,19 @@
         err.textContent = '';
         var addrs = to.value.split(/[,;\s]+/).filter(Boolean);
         var bad = addrs.filter(function (a) {
-          return !/^[^\s@<>(),;:"\\]+@[^\s@<>(),;:"\\]+\.[^\s@<>(),;:"\\]+$/.test(a);
+          return !/^[^\s@<>(),;:"\\]+@[^\s@<>(),;:"\\]+\.[^\s@<>(),;:"\\]+$/.test(
+            a
+          );
         });
-        if (!addrs.length) return (err.textContent = 'Add who it goes to.'), to.focus();
-        if (bad.length) return (err.textContent = 'Check this address: ' + bad[0]), to.focus();
-        if (addrs.length > 20) return (err.textContent = 'Up to 20 people at a time.');
+        if (!addrs.length)
+          return ((err.textContent = 'Add who it goes to.'), to.focus());
+        if (bad.length)
+          return (
+            (err.textContent = 'Check this address: ' + bad[0]),
+            to.focus()
+          );
+        if (addrs.length > 20)
+          return (err.textContent = 'Up to 20 people at a time.');
         send.disabled = true;
         send.textContent = 'Sending...';
         mimeBody(blob, name, type || blob.type || guessType(name), msg.value)
@@ -1028,23 +1417,30 @@
                 'content-type': 'application/octet-stream',
                 'x-ph-to': encodeURIComponent(addrs.join(',')),
                 'x-ph-subject': encodeURIComponent(subj.value.trim() || name),
-                'x-ph-from': encodeURIComponent(from ? from.value : st.accounts[0].gmail),
+                'x-ph-from': encodeURIComponent(
+                  from ? from.value : st.accounts[0].gmail
+                ),
                 'x-ph-boundary': encodeURIComponent(m.boundary),
               },
               body: m.body,
             }).then(function (r) {
-              return r.json().catch(function () {
-                return {};
-              }).then(function (j) {
-                if (!r.ok) throw j;
-                return j;
-              });
+              return r
+                .json()
+                .catch(function () {
+                  return {};
+                })
+                .then(function (j) {
+                  if (!r.ok) throw j;
+                  return j;
+                });
             });
           })
           .then(function (j) {
             rememberTo(addrs);
             closeMail();
-            toast('Sent to ' + addrs.join(', ') + (j.from ? ' from ' + j.from : ''));
+            toast(
+              'Sent to ' + addrs.join(', ') + (j.from ? ' from ' + j.from : '')
+            );
           })
           .catch(function (j) {
             send.disabled = false;
@@ -1055,10 +1451,10 @@
               code === 'too_big'
                 ? 'Gmail would not take a file this big. Make it smaller first.'
                 : code === 'bad_recipient'
-                ? 'Gmail did not accept one of those addresses.'
-                : code === 'gmail_not_allowed'
-                ? 'Gmail did not allow sending. Connect Gmail again on the Sign page and try once more.'
-                : 'Could not send it. Check your connection and try again.';
+                  ? 'Gmail did not accept one of those addresses.'
+                  : code === 'gmail_not_allowed'
+                    ? 'Gmail did not allow sending. Connect Gmail again on the Sign page and try once more.'
+                    : 'Could not send it. Check your connection and try again.';
           });
       };
     }
@@ -1075,23 +1471,45 @@
       fr.onload = function () {
         var data = String(fr.result);
         data = data.slice(data.indexOf(',') + 1);
-        var boundary = 'ph' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
-        var safe = String(name).replace(/[\r\n"\\]+/g, ' ').slice(0, 180);
+        var boundary =
+          'ph' +
+          Date.now().toString(36) +
+          Math.random().toString(36).slice(2, 12);
+        var safe = String(name)
+          .replace(/[\r\n"\\]+/g, ' ')
+          .slice(0, 180);
         var ascii = /^[\x20-\x7e]*$/.test(safe);
         var star = encodeURIComponent(safe).replace(/['()*]/g, function (c) {
           return '%' + c.charCodeAt(0).toString(16).toUpperCase();
         });
-        var textB64 = btoa(unescape(encodeURIComponent(text || ''))).replace(/.{1,76}/g, '$&\r\n');
+        var textB64 = btoa(unescape(encodeURIComponent(text || ''))).replace(
+          /.{1,76}/g,
+          '$&\r\n'
+        );
         var parts = [
           '--' + boundary + '\r\n',
           'Content-Type: text/plain; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n',
           textB64,
           '--' + boundary + '\r\n',
-          'Content-Type: ' + String(type || 'application/octet-stream').replace(/[^\w.+\/-]/g, '') + '; name="' + (ascii ? safe : 'file') + '"\r\n',
-          'Content-Disposition: attachment; filename="' + (ascii ? safe : 'file') + '"' + (ascii ? '' : "; filename*=UTF-8''" + star) + '\r\n',
+          'Content-Type: ' +
+            String(type || 'application/octet-stream').replace(
+              /[^\w.+\/-]/g,
+              ''
+            ) +
+            '; name="' +
+            (ascii ? safe : 'file') +
+            '"\r\n',
+          'Content-Disposition: attachment; filename="' +
+            (ascii ? safe : 'file') +
+            '"' +
+            (ascii ? '' : "; filename*=UTF-8''" + star) +
+            '\r\n',
           'Content-Transfer-Encoding: base64\r\n\r\n',
         ];
-        for (var i = 0; i < data.length; i += 76 * 4096) parts.push(data.slice(i, i + 76 * 4096).replace(/.{1,76}/g, '$&\r\n'));
+        for (var i = 0; i < data.length; i += 76 * 4096)
+          parts.push(
+            data.slice(i, i + 76 * 4096).replace(/.{1,76}/g, '$&\r\n')
+          );
         parts.push('--' + boundary + '--\r\n');
         resolve({ boundary: boundary, body: new Blob(parts) });
       };
@@ -1109,7 +1527,9 @@
   }
 
   function size(n) {
-    return n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+    return n < 1024 * 1024
+      ? Math.max(1, Math.round(n / 1024)) + ' KB'
+      : (n / 1048576).toFixed(1) + ' MB';
   }
 
   var panel = null;
@@ -1130,7 +1550,10 @@
     head.appendChild(ok);
     var title = el('div', 'ph-done-title');
     title.appendChild(el('strong', '', rec.name));
-    var where = syncCached() && rec.size <= SYNC_LIMIT ? 'saved to My documents' : 'saved to My documents on this device';
+    var where =
+      syncCached() && rec.size <= SYNC_LIMIT
+        ? 'saved to My documents'
+        : 'saved to My documents on this device';
     title.appendChild(el('span', '', size(rec.size) + ' · ' + where));
     head.appendChild(title);
     var x = el('button', 'ph-done-x');
@@ -1142,19 +1565,25 @@
     panel.appendChild(head);
     var mailBtn = el('button', 'ph-done-mail');
     mailBtn.type = 'button';
-    mailBtn.innerHTML = '<i class="ph ph-envelope-simple" aria-hidden="true"></i> Email it';
+    mailBtn.innerHTML =
+      '<i class="ph ph-envelope-simple" aria-hidden="true"></i> Email it';
     mailBtn.addEventListener('click', function () {
       if (!panel) return;
       panel.classList.remove('is-compact-closing');
-      getAny(rec.id).then(function (r) {
-        emailFile((r && r.blob) || rec.blob, rec.name, rec.type);
-      }, function () {
-        emailFile(rec.blob, rec.name, rec.type);
-      });
+      getAny(rec.id).then(
+        function (r) {
+          emailFile((r && r.blob) || rec.blob, rec.name, rec.type);
+        },
+        function () {
+          emailFile(rec.blob, rec.name, rec.type);
+        }
+      );
     });
     panel.appendChild(mailBtn);
     // Pages that list their own results (image tools, ZIP, QR) get a short note that closes itself.
-    var compact = !!document.querySelector('meta[name="ph-done"][content="compact"]');
+    var compact = !!document.querySelector(
+      'meta[name="ph-done"][content="compact"]'
+    );
     if (compact) {
       panel.classList.add('is-compact');
       var mine = panel;
@@ -1170,7 +1599,9 @@
       }, 4500);
     }
     if (steps.length && !compact) {
-      panel.appendChild(el('div', 'ph-done-label', 'Keep working on this file'));
+      panel.appendChild(
+        el('div', 'ph-done-label', 'Keep working on this file')
+      );
       var grid = el('div', 'ph-done-steps');
       steps.slice(0, 6).forEach(function (s) {
         var a = el('a', 'ph-done-step');
@@ -1204,11 +1635,18 @@
 
   function receive() {
     var params = new URLSearchParams(location.search);
-    var ids = (params.get('ph-file') || '').split(',').filter(Boolean).slice(0, 20);
+    var ids = (params.get('ph-file') || '')
+      .split(',')
+      .filter(Boolean)
+      .slice(0, 20);
     if (!ids.length) return;
     params.delete('ph-file');
     var rest = params.toString();
-    history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+    history.replaceState(
+      null,
+      '',
+      location.pathname + (rest ? '?' + rest : '') + location.hash
+    );
     loadInto(ids);
   }
 
@@ -1216,7 +1654,10 @@
   function loadInto(ids, onlyIfFits) {
     Promise.all(ids.map(getAny)).then(function (recs) {
       var files = recs.filter(Boolean).map(function (r) {
-        return new File([r.blob], r.name, { type: r.type || r.blob.type, lastModified: r.at });
+        return new File([r.blob], r.name, {
+          type: r.type || r.blob.type,
+          lastModified: r.at,
+        });
       });
       if (!files.length) return;
       var tries = 0;
@@ -1258,7 +1699,12 @@
   var TABS = [
     ['/', 'ph-house', 'Home', /^\/(index(\.html)?)?$/],
     ['/scan-document.html', 'ph-scan', 'Scan', /^\/scan-document/],
-    ['/request-signatures.html', 'ph-signature', 'Sign', /^\/(request-signatures|sign-pdf)/],
+    [
+      '/request-signatures.html',
+      'ph-signature',
+      'Sign',
+      /^\/(request-signatures|sign-pdf)/,
+    ],
     ['/#all-tools', 'ph-squares-four', 'Tools', null],
     ['/#ph-recent', 'ph-clock-counter-clockwise', 'Recent', null],
   ];
@@ -1269,9 +1715,15 @@
     // On the home page, light up Recent or Tools when the page is scrolled to them by the tab.
     function mark() {
       if (!/^\/(index(\.html)?)?$/.test(location.pathname)) return;
-      var want = location.hash === '#ph-recent' ? '/#ph-recent' : location.hash === '#all-tools' ? '/#all-tools' : '/';
+      var want =
+        location.hash === '#ph-recent'
+          ? '/#ph-recent'
+          : location.hash === '#all-tools'
+            ? '/#all-tools'
+            : '/';
       document.querySelectorAll('.ph-tabbar a').forEach(function (a) {
-        if (a.getAttribute('href') === want) a.setAttribute('aria-current', 'page');
+        if (a.getAttribute('href') === want)
+          a.setAttribute('aria-current', 'page');
         else a.removeAttribute('aria-current');
       });
     }
@@ -1282,7 +1734,13 @@
     // Download) ends the typing, and a bar back at once would take the tap's release instead.
     var typingTimer = 0;
     document.addEventListener('focusin', function (e) {
-      if (e.target && e.target.matches && e.target.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), textarea, select, [contenteditable="true"]')) {
+      if (
+        e.target &&
+        e.target.matches &&
+        e.target.matches(
+          'input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), textarea, select, [contenteditable="true"]'
+        )
+      ) {
         clearTimeout(typingTimer);
         document.body.classList.add('ph-typing');
       }
@@ -1303,7 +1761,8 @@
       a.href = t[0];
       a.innerHTML = '<i class="ph ' + t[1] + '" aria-hidden="true"></i>';
       a.appendChild(document.createTextNode(t[2]));
-      if (t[3] && t[3].test(location.pathname)) a.setAttribute('aria-current', 'page');
+      if (t[3] && t[3].test(location.pathname))
+        a.setAttribute('aria-current', 'page');
       nav.appendChild(a);
     });
     document.body.appendChild(nav);
@@ -1336,6 +1795,7 @@
     useFiles: useFiles,
     shareFile: shareFile,
     emailFile: emailFile,
+    pickDocuments: pickDocuments,
     keep: function (blob, name, opts) {
       var p = keepQ.then(function () {
         return keep(blob, name, opts);
@@ -1352,7 +1812,9 @@
   var toolsP = null;
   function toolList() {
     if (!toolsP) {
-      toolsP = fetch('/tools-index.json?v=' + BUILD_V, { credentials: 'same-origin' })
+      toolsP = fetch('/tools-index.json?v=' + BUILD_V, {
+        credentials: 'same-origin',
+      })
         .then(function (r) {
           return r.ok ? r.json() : [];
         })
@@ -1363,9 +1825,27 @@
     }
     return toolsP;
   }
-  var SYNONYMS = { shrink: 'compress', smaller: 'compress', combine: 'merge', join: 'merge', signature: 'sign', esign: 'sign', picture: 'image', photo: 'image', jpg: 'jpg', word: 'word', excel: 'excel', lock: 'password', unlock: 'password', hide: 'redact', 'black out': 'redact' };
+  var SYNONYMS = {
+    shrink: 'compress',
+    smaller: 'compress',
+    combine: 'merge',
+    join: 'merge',
+    signature: 'sign',
+    esign: 'sign',
+    picture: 'image',
+    photo: 'image',
+    jpg: 'jpg',
+    word: 'word',
+    excel: 'excel',
+    lock: 'password',
+    unlock: 'password',
+    hide: 'redact',
+    'black out': 'redact',
+  };
   function terms(q) {
-    q = String(q || '').toLowerCase().trim();
+    q = String(q || '')
+      .toLowerCase()
+      .trim();
     Object.keys(SYNONYMS).forEach(function (k) {
       if (q.indexOf(k) !== -1) q += ' ' + SYNONYMS[k];
     });
@@ -1488,10 +1968,21 @@
           section(
             'Recent files',
             d.files.slice(0, 4).map(function (r) {
-              return { href: '/view-document.html?id=' + encodeURIComponent(r.id), icon: 'ph-file', name: r.name, sub: r.tool || '' };
+              return {
+                href: '/view-document.html?id=' + encodeURIComponent(r.id),
+                icon: 'ph-file',
+                name: r.name,
+                sub: r.tool || '',
+              };
             })
           );
-          results.appendChild(el('p', 'ph-search-hint', 'Type what you want to do, like "compress", "merge" or "sign", or the name of a document.'));
+          results.appendChild(
+            el(
+              'p',
+              'ph-search-hint',
+              'Type what you want to do, like "compress", "merge" or "sign", or the name of a document.'
+            )
+          );
           return;
         }
         var tools = d.tools
@@ -1506,7 +1997,12 @@
           })
           .slice(0, 8)
           .map(function (x) {
-            return { href: '/' + x.t.href, icon: x.t.icon, name: x.t.name, sub: x.t.sub };
+            return {
+              href: '/' + x.t.href,
+              icon: x.t.icon,
+              name: x.t.name,
+              sub: x.t.sub,
+            };
           });
         var files = d.files
           .filter(function (r) {
@@ -1514,7 +2010,14 @@
           })
           .slice(0, 6)
           .map(function (r) {
-            return { href: '/view-document.html?id=' + encodeURIComponent(r.id), icon: 'ph-file', name: r.name, sub: (r.tool ? r.tool + ' · ' : '') + new Date(r.at).toLocaleDateString() };
+            return {
+              href: '/view-document.html?id=' + encodeURIComponent(r.id),
+              icon: 'ph-file',
+              name: r.name,
+              sub:
+                (r.tool ? r.tool + ' · ' : '') +
+                new Date(r.at).toLocaleDateString(),
+            };
           });
         var sent = d.sent
           .filter(function (x) {
@@ -1522,12 +2025,26 @@
           })
           .slice(0, 6)
           .map(function (x) {
-            return { href: '/request-signatures.html#documents', icon: 'ph-signature', name: x.title, sub: 'Sent for signature · ' + new Date(x.createdAt).toLocaleDateString() };
+            return {
+              href: '/request-signatures.html#documents',
+              icon: 'ph-signature',
+              name: x.title,
+              sub:
+                'Sent for signature · ' +
+                new Date(x.createdAt).toLocaleDateString(),
+            };
           });
         section('Your files', files);
         section('Sent for signature', sent);
         section('Tools', tools);
-        if (!tools.length && !files.length && !sent.length) results.appendChild(el('p', 'ph-search-hint', 'Nothing found. Try another word, like "pdf to word" or "rotate".'));
+        if (!tools.length && !files.length && !sent.length)
+          results.appendChild(
+            el(
+              'p',
+              'ph-search-hint',
+              'Nothing found. Try another word, like "pdf to word" or "rotate".'
+            )
+          );
       });
     }
     input.addEventListener('input', draw);
@@ -1547,20 +2064,24 @@
       b.id = 'ph-search-btn';
       b.type = 'button';
       b.setAttribute('aria-label', 'Search tools and documents');
-      b.innerHTML = '<i class="ph ph-magnifying-glass" aria-hidden="true"></i><span>Search</span>';
+      b.innerHTML =
+        '<i class="ph ph-magnifying-glass" aria-hidden="true"></i><span>Search</span>';
       b.addEventListener('click', openSearch);
       bar.insertBefore(b, bar.firstChild);
     })();
     document.addEventListener('keydown', function (e) {
       var t = e.target;
-      var typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+      var typing =
+        t &&
+        (t.tagName === 'INPUT' ||
+          t.tagName === 'TEXTAREA' ||
+          t.isContentEditable);
       if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         openSearch();
       }
     });
   }
-
 
   // ---------------------------------------------------------------- the document you're working on
   // Once you open, upload or save a document, every tool you go to offers it in one tap
@@ -1572,12 +2093,19 @@
   var autoLoading = false;
   var offerOpen = false;
   var SCAN_PAGE = /^\/scan-document(\.html)?$/.test(location.pathname);
-  var NOT_TOOLS = /^\/(index(\.html)?|my-documents(\.html)?|view-document(\.html)?|people(\.html)?|privacy(\.html)?|about(\.html)?)?$/;
+  var NOT_TOOLS =
+    /^\/(index(\.html)?|my-documents(\.html)?|view-document(\.html)?|people(\.html)?|privacy(\.html)?|about(\.html)?)?$/;
 
   function getCurrent() {
     try {
       var c = JSON.parse(localStorage.getItem(CUR_KEY) || 'null');
-      if (c && Array.isArray(c.files) && c.files.length && Date.now() - c.at < CUR_TTL) return c;
+      if (
+        c &&
+        Array.isArray(c.files) &&
+        c.files.length &&
+        Date.now() - c.at < CUR_TTL
+      )
+        return c;
     } catch (e) {
       /* fine */
     }
@@ -1585,18 +2113,27 @@
   }
   function inCurrent(id) {
     var c = getCurrent();
-    return !!(c && c.files.some(function (f) {
-      return f.id === id;
-    }));
+    return !!(
+      c &&
+      c.files.some(function (f) {
+        return f.id === id;
+      })
+    );
   }
   function setCurrent(recs) {
     recs = (recs || []).filter(Boolean).slice(0, 20);
     if (!recs.length) return;
     offerOpen = false;
     try {
-      localStorage.setItem(CUR_KEY, JSON.stringify({ at: Date.now(), files: recs.map(function (r) {
-        return { id: r.id, name: r.name, type: r.type, size: r.size };
-      }) }));
+      localStorage.setItem(
+        CUR_KEY,
+        JSON.stringify({
+          at: Date.now(),
+          files: recs.map(function (r) {
+            return { id: r.id, name: r.name, type: r.type, size: r.size };
+          }),
+        })
+      );
     } catch (e) {
       /* fine */
     }
@@ -1612,41 +2149,58 @@
     }
     currentBar();
     // Copies made only for working on (not saved files) go too.
-    if (c) list().then(function (all) {
-      var temp = all.filter(function (r) {
-        return !r.kept && c.files.some(function (f) {
-          return f.id === r.id;
+    if (c)
+      list().then(function (all) {
+        var temp = all.filter(function (r) {
+          return (
+            !r.kept &&
+            c.files.some(function (f) {
+              return f.id === r.id;
+            })
+          );
         });
+        if (temp.length)
+          tx('readwrite', function (s) {
+            temp.forEach(function (r) {
+              s.delete(r.id);
+            });
+          });
       });
-      if (temp.length) tx('readwrite', function (s) {
-        temp.forEach(function (r) {
-          s.delete(r.id);
-        });
-      });
-    });
   }
   /** Files the person chose (any file picker, or dropped on Home) become the current ones. */
   function useFiles(files, tool) {
-    files = Array.prototype.slice.call(files || []).filter(function (f) {
-      return f && f.size && f.size < 200 * 1024 * 1024;
-    }).slice(0, 20);
+    files = Array.prototype.slice
+      .call(files || [])
+      .filter(function (f) {
+        return f && f.size && f.size < 200 * 1024 * 1024;
+      })
+      .slice(0, 20);
     if (!files.length) return Promise.resolve([]);
     var c = getCurrent();
-    var same = c && c.files.length === files.length && files.every(function (f, i) {
-      return c.files[i].name === f.name && c.files[i].size === f.size;
-    });
+    var same =
+      c &&
+      c.files.length === files.length &&
+      files.every(function (f, i) {
+        return c.files[i].name === f.name && c.files[i].size === f.size;
+      });
     if (same) return Promise.resolve([]);
-    return Promise.all(files.map(function (f) {
-      return put(f, f.name, { tool: tool || toolName(), temp: true });
-    })).then(function (recs) {
+    return Promise.all(
+      files.map(function (f) {
+        return put(f, f.name, { tool: tool || toolName(), temp: true });
+      })
+    ).then(function (recs) {
       setCurrent(recs);
       return recs;
     });
   }
   function accepts(input, f) {
-    var acc = String((input && input.accept) || '').toLowerCase().split(',').map(function (x) {
-      return x.trim();
-    }).filter(Boolean);
+    var acc = String((input && input.accept) || '')
+      .toLowerCase()
+      .split(',')
+      .map(function (x) {
+        return x.trim();
+      })
+      .filter(Boolean);
     if (!acc.length) return true;
     var name = String(f.name || '').toLowerCase();
     var type = String(f.type || '').toLowerCase();
@@ -1680,13 +2234,21 @@
     open.innerHTML = '<i class="ph ph-file-text" aria-hidden="true"></i>';
     var t = el('span', 'ph-current-text');
     t.appendChild(el('small', '', 'Working on'));
-    t.appendChild(el('strong', '', c.files[0].name + (c.files.length > 1 ? ' +' + (c.files.length - 1) + ' more' : '')));
+    t.appendChild(
+      el(
+        'strong',
+        '',
+        c.files[0].name +
+          (c.files.length > 1 ? ' +' + (c.files.length - 1) + ' more' : '')
+      )
+    );
     open.appendChild(t);
     bar.appendChild(open);
     var x = el('button', 'ph-current-x');
     x.type = 'button';
     x.setAttribute('aria-label', 'Stop working on this document');
-    x.innerHTML = '<i class="ph ph-x" aria-hidden="true"></i><span>Remove</span>';
+    x.innerHTML =
+      '<i class="ph ph-x" aria-hidden="true"></i><span>Remove</span>';
     x.addEventListener('click', function () {
       var onTool = !NOT_TOOLS.test(location.pathname) && pickerFor();
       clearCurrent();
@@ -1698,7 +2260,9 @@
 
   /** On a tool page: "Use <name>?" with Use it (load it into the tool) or Start new (forget it). */
   function offerBar(bar, c) {
-    var name = c.files[0].name + (c.files.length > 1 ? ' and ' + (c.files.length - 1) + ' more' : '');
+    var name =
+      c.files[0].name +
+      (c.files.length > 1 ? ' and ' + (c.files.length - 1) + ' more' : '');
     var t = el('span', 'ph-current-text');
     t.appendChild(el('small', '', 'Continue with your last file?'));
     t.appendChild(el('strong', '', name));
@@ -1709,9 +2273,12 @@
     use.addEventListener('click', function () {
       offerOpen = false;
       currentBar();
-      loadInto(c.files.map(function (f) {
-        return f.id;
-      }), true);
+      loadInto(
+        c.files.map(function (f) {
+          return f.id;
+        }),
+        true
+      );
     });
     var fresh = el('button', 'ph-current-new', 'Start new');
     fresh.type = 'button';
@@ -1730,7 +2297,17 @@
       'change',
       function (e) {
         var t = e.target;
-        if (autoLoading || SCAN_PAGE || !t || t.tagName !== 'INPUT' || t.type !== 'file' || t.id === 'ph-file' || !t.files || !t.files.length) return;
+        if (
+          autoLoading ||
+          SCAN_PAGE ||
+          !t ||
+          t.tagName !== 'INPUT' ||
+          t.type !== 'file' ||
+          t.id === 'ph-file' ||
+          !t.files ||
+          !t.files.length
+        )
+          return;
         if (offerOpen) {
           offerOpen = false;
           currentBar();
@@ -1748,11 +2325,24 @@
       function (e) {
         var c = getCurrent();
         if (!c || NOT_TOOLS.test(location.pathname)) return;
-        var b = e.target && e.target.closest && e.target.closest('button, [role="button"]');
-        if (!b || b.closest('#ph-current') || !b.querySelector('.ph-trash, .ph-x, [data-lucide="trash-2"], [data-lucide="trash"], [data-lucide="x"], .lucide-trash-2, .lucide-trash, .lucide-x')) return;
+        var b =
+          e.target &&
+          e.target.closest &&
+          e.target.closest('button, [role="button"]');
+        if (
+          !b ||
+          b.closest('#ph-current') ||
+          !b.querySelector(
+            '.ph-trash, .ph-x, [data-lucide="trash-2"], [data-lucide="trash"], [data-lucide="x"], .lucide-trash-2, .lucide-trash, .lucide-x'
+          )
+        )
+          return;
         setTimeout(function () {
           var bar = document.getElementById('ph-current');
-          var text = document.body.innerText.replace(bar ? bar.innerText : '\u0000', '');
+          var text = document.body.innerText.replace(
+            bar ? bar.innerText : '\u0000',
+            ''
+          );
           var still = c.files.some(function (f) {
             return text.indexOf(f.name) !== -1;
           });
@@ -1766,8 +2356,18 @@
   /** On a tool page opened without a file, offer the current document (it fits the tool). */
   function loadCurrent() {
     var c = getCurrent();
-    if (!c || SCAN_PAGE || NOT_TOOLS.test(location.pathname) || /[?&]ph-file=/.test(location.search)) return;
-    if (/^\/(request-signatures|sign-request)/.test(location.pathname) && location.hash === '#documents') return;
+    if (
+      !c ||
+      SCAN_PAGE ||
+      NOT_TOOLS.test(location.pathname) ||
+      /[?&]ph-file=/.test(location.search)
+    )
+      return;
+    if (
+      /^\/(request-signatures|sign-request)/.test(location.pathname) &&
+      location.hash === '#documents'
+    )
+      return;
     var tries = 0;
     (function check() {
       var input = pickerFor();
@@ -1809,8 +2409,9 @@
     });
     // On any Paperhaus page, send files saved here that are not in the account yet (once a minute).
     // The home page does its own check, so it is skipped there.
-    if (/^\/(index(\.html)?)?$/.test(location.pathname) || !syncCached()) return;
-    var last = 0;
+    if (/^\/(index(\.html)?)?$/.test(location.pathname) || !syncCached())
+      return;
+    var last;
     try {
       last = Number(sessionStorage.getItem('ph-sync-check')) || 0;
       if (Date.now() - last < 60000) return;
@@ -1822,6 +2423,7 @@
       catchUp().catch(function () {});
     }, 2500);
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', start);
   else start();
 })();

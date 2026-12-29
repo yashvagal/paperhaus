@@ -52,7 +52,10 @@
   font-size: 0.92rem;
   color: var(--sc-text-2);
   white-space: nowrap;
-  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 .sc-mode i {
   font-size: 1.15rem;
@@ -89,7 +92,9 @@
   border-radius: calc(var(--sc-r) - 4px);
   cursor: pointer;
   min-height: 5.25rem;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 .sc-big:hover {
   transform: translateY(-2px);
@@ -496,7 +501,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 1rem max(1rem, env(safe-area-inset-left)) 1rem max(1rem, env(safe-area-inset-right));
+  padding: 1rem max(1rem, env(safe-area-inset-left)) 1rem
+    max(1rem, env(safe-area-inset-right));
 }
 .sc-cam-top {
   top: 0;
@@ -679,7 +685,8 @@
   justify-content: center;
   gap: 0.5rem;
   margin: 0;
-  padding: 0.6rem max(1rem, env(safe-area-inset-left)) 0.6rem max(1rem, env(safe-area-inset-right));
+  padding: 0.6rem max(1rem, env(safe-area-inset-left)) 0.6rem
+    max(1rem, env(safe-area-inset-right));
   font-size: 0.9rem;
   font-weight: 600;
   text-align: center;
@@ -861,20 +868,49 @@
   background: var(--sc-accent-soft);
 }
 .sc-swatch {
-  width: 2.6rem;
-  height: 2.6rem;
-  border-radius: 50%;
+  position: relative;
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 12px;
+  overflow: hidden;
   border: 2px solid var(--sc-line);
+}
+/* The page itself in that look, once it is drawn (the colour swatch shows until then). */
+.sc-swatch img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  background: #fff;
 }
 .sc-filter.is-on .sc-swatch {
   border-color: var(--sc-accent);
 }
-.sc-sw-original { background: linear-gradient(135deg, #d8c3a5, #8c7a66); }
-.sc-sw-magic { background: linear-gradient(135deg, #ffffff 45%, #f7a86e 46%, #e46f3c); }
-.sc-sw-lighten { background: linear-gradient(135deg, #fffaf3, #e9dccb); }
-.sc-sw-gray { background: linear-gradient(135deg, #f2f2f2, #7a7a7a); }
-.sc-sw-bw { background: linear-gradient(135deg, #ffffff 50%, #111111 51%); }
-.sc-sw-whiteboard { background: linear-gradient(135deg, #ffffff 40%, #3b82f6 41% 60%, #ef4444 61%); }
+.sc-sw-original {
+  background: linear-gradient(135deg, #d8c3a5, #8c7a66);
+}
+.sc-sw-magic {
+  background: linear-gradient(135deg, #ffffff 45%, #f7a86e 46%, #e46f3c);
+}
+.sc-sw-lighten {
+  background: linear-gradient(135deg, #fffaf3, #e9dccb);
+}
+.sc-sw-gray {
+  background: linear-gradient(135deg, #f2f2f2, #7a7a7a);
+}
+.sc-sw-bw {
+  background: linear-gradient(135deg, #ffffff 50%, #111111 51%);
+}
+.sc-sw-whiteboard {
+  background: linear-gradient(
+    135deg,
+    #ffffff 40%,
+    #3b82f6 41% 60%,
+    #ef4444 61%
+  );
+}
 .sc-sliders {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -986,4 +1022,93 @@
   .sc-filters {
     justify-content: flex-start;
   }
+}
+
+/* ------------------------------------------------------------ add to a saved PDF */
+.sc-open-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0.8rem;
+  overflow-y: auto;
+  max-height: 50vh;
+}
+.sc-open-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid var(--sc-line);
+  background: var(--sc-surface-2);
+  color: var(--sc-text);
+  text-align: left;
+  cursor: pointer;
+}
+.sc-open-item:hover,
+.sc-open-item:focus-visible {
+  border-color: var(--sc-accent);
+}
+.sc-open-item > i {
+  font-size: 1.4rem;
+  color: var(--sc-accent);
+  flex: none;
+}
+.sc-open-item span {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sc-open-item strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sc-open-item small {
+  font-size: 0.8rem;
+  color: var(--sc-muted);
+}
+.sc-open-device {
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------ look: compare, all pages */
+.sc-look-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+}
+#sc-compare {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#sc-compare.is-on {
+  border-color: var(--sc-accent);
+  color: var(--sc-accent);
+}
+.sc-check-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--sc-text-2);
+  cursor: pointer;
+}
+.sc-check-inline input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--sc-accent);
+}
+.sc-look-note {
+  margin: 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--sc-muted);
 }

@@ -54,21 +54,45 @@
 
         <h1 class="text-2xl font-bold text-white mb-2">Scan to PDF</h1>
         <p class="text-gray-400 mb-6">
-          Point your camera at a page. Paperhaus finds the edges, straightens
-          it and cleans it up, then makes a PDF. Nothing leaves your device.
+          Point your camera at a page. Paperhaus finds the edges, straightens it
+          and cleans it up, then makes a PDF. Nothing leaves your device.
         </p>
 
-        <div class="sc-modes" role="tablist" aria-label="What are you scanning?">
-          <button class="sc-mode is-on" data-mode="doc" role="tab" aria-selected="true">
+        <div
+          class="sc-modes"
+          role="tablist"
+          aria-label="What are you scanning?"
+        >
+          <button
+            class="sc-mode is-on"
+            data-mode="doc"
+            role="tab"
+            aria-selected="true"
+          >
             <i class="ph ph-file-text"></i><span>Document</span>
           </button>
-          <button class="sc-mode" data-mode="id" role="tab" aria-selected="false">
+          <button
+            class="sc-mode"
+            data-mode="id"
+            role="tab"
+            aria-selected="false"
+          >
             <i class="ph ph-identification-card"></i><span>ID card</span>
           </button>
-          <button class="sc-mode" data-mode="book" role="tab" aria-selected="false">
+          <button
+            class="sc-mode"
+            data-mode="book"
+            role="tab"
+            aria-selected="false"
+          >
             <i class="ph ph-book-open"></i><span>Book</span>
           </button>
-          <button class="sc-mode" data-mode="qr" role="tab" aria-selected="false">
+          <button
+            class="sc-mode"
+            data-mode="qr"
+            role="tab"
+            aria-selected="false"
+          >
             <i class="ph ph-qr-code"></i><span>QR code</span>
           </button>
         </div>
@@ -78,10 +102,25 @@
         </p>
 
         <div id="sc-resume" class="sc-resume hidden" role="status">
-          <p><strong id="sc-resume-title">Your last scan is still here</strong> <span id="sc-resume-text">It was not saved yet.</span></p>
+          <p>
+            <strong id="sc-resume-title">Your last scan is still here</strong>
+            <span id="sc-resume-text">It was not saved yet.</span>
+          </p>
           <div class="sc-resume-acts">
-            <button id="sc-resume-new" class="btn-gradient sc-btn sc-btn-sm" type="button">Start a new scan</button>
-            <button id="sc-resume-keep" class="sc-btn sc-btn-sm sc-ghost-btn" type="button">Keep going with it</button>
+            <button
+              id="sc-resume-new"
+              class="btn-gradient sc-btn sc-btn-sm"
+              type="button"
+            >
+              Start a new scan
+            </button>
+            <button
+              id="sc-resume-keep"
+              class="sc-btn sc-btn-sm sc-ghost-btn"
+              type="button"
+            >
+              Keep going with it
+            </button>
           </div>
         </div>
 
@@ -99,7 +138,13 @@
               <strong>Phone camera app</strong>
               <small>Full resolution, one photo at a time</small>
             </span>
-            <input id="sc-photo" type="file" accept="image/*" capture="environment" hidden />
+            <input
+              id="sc-photo"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              hidden
+            />
           </label>
           <label id="sc-import-label" class="sc-big sc-ghost">
             <i class="ph ph-images"></i>
@@ -107,15 +152,30 @@
               <strong>Import photos</strong>
               <small>Or drop images anywhere on this page</small>
             </span>
-            <input id="sc-import" type="file" accept="image/*" multiple hidden />
+            <input
+              id="sc-import"
+              type="file"
+              accept="image/*"
+              multiple
+              hidden
+            />
           </label>
+          <button id="sc-open-saved" class="sc-big sc-ghost" type="button">
+            <i class="ph ph-file-plus"></i>
+            <span>
+              <strong>Add to a saved PDF</strong>
+              <small>Add or remove pages, or change the looks</small>
+            </span>
+          </button>
         </div>
 
         <!-- QR results -->
         <div id="sc-qr-panel" class="sc-panel hidden">
           <div class="sc-panel-head">
             <h2>QR codes found</h2>
-            <button id="sc-qr-clear" class="sc-link" type="button">Clear</button>
+            <button id="sc-qr-clear" class="sc-link" type="button">
+              Clear
+            </button>
           </div>
           <ul id="sc-qr-list" class="sc-qr-list"></ul>
           <p id="sc-qr-empty" class="sc-muted">
@@ -129,8 +189,12 @@
           <div class="sc-panel-head">
             <h2>Pages <span id="sc-count" class="sc-count">0</span></h2>
             <div class="sc-head-actions">
-              <button id="sc-apply-all" class="sc-link" type="button">Same look for all</button>
-              <button id="sc-clear" class="sc-link sc-danger" type="button">Clear all</button>
+              <button id="sc-apply-all" class="sc-link" type="button">
+                Same look for all
+              </button>
+              <button id="sc-clear" class="sc-link sc-danger" type="button">
+                Clear all
+              </button>
             </div>
           </div>
           <p class="sc-muted sc-tip">
@@ -145,7 +209,12 @@
           <div class="sc-form">
             <label class="sc-field sc-wide">
               <span>File name</span>
-              <input id="sc-name" type="text" autocomplete="off" spellcheck="false" />
+              <input
+                id="sc-name"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+              />
             </label>
             <label class="sc-field">
               <span>Page size</span>
@@ -171,7 +240,10 @@
               <input id="sc-ocr" type="checkbox" />
               <span>
                 <strong>Make text searchable (OCR)</strong>
-                <small>Lets you search and copy text in the PDF. Takes a little longer.</small>
+                <small
+                  >Lets you search and copy text in the PDF. Takes a little
+                  longer.</small
+                >
               </span>
             </label>
             <label id="sc-lang-field" class="sc-field hidden">
@@ -180,14 +252,27 @@
             </label>
             <label class="sc-field">
               <span>Password (optional)</span>
-              <input id="sc-password" type="password" autocomplete="new-password" placeholder="No password" />
+              <input
+                id="sc-password"
+                type="password"
+                autocomplete="new-password"
+                placeholder="No password"
+              />
             </label>
           </div>
           <div class="sc-actions">
-            <button id="sc-save" class="btn-gradient sc-btn"><i class="ph ph-download-simple"></i> Download PDF</button>
-            <button id="sc-share" class="sc-btn sc-ghost-btn hidden"><i class="ph ph-share-network"></i> Share</button>
-            <button id="sc-images" class="sc-btn sc-ghost-btn"><i class="ph ph-file-image"></i> Save as images</button>
-            <button id="sc-text" class="sc-btn sc-ghost-btn"><i class="ph ph-text-t"></i> Copy text</button>
+            <button id="sc-save" class="btn-gradient sc-btn">
+              <i class="ph ph-download-simple"></i> Download PDF
+            </button>
+            <button id="sc-share" class="sc-btn sc-ghost-btn hidden">
+              <i class="ph ph-share-network"></i> Share
+            </button>
+            <button id="sc-images" class="sc-btn sc-ghost-btn">
+              <i class="ph ph-file-image"></i> Save as images
+            </button>
+            <button id="sc-text" class="sc-btn sc-ghost-btn">
+              <i class="ph ph-text-t"></i> Copy text
+            </button>
           </div>
           <p id="sc-result" class="sc-muted"></p>
         </div>
@@ -201,32 +286,73 @@
     </div>
 
     <!-- Camera -->
-    <div id="sc-cam" class="sc-cam hidden" aria-modal="true" role="dialog" aria-label="Camera">
+    <div
+      id="sc-cam"
+      class="sc-cam hidden"
+      aria-modal="true"
+      role="dialog"
+      aria-label="Camera"
+    >
       <video id="sc-video" playsinline muted autoplay></video>
       <canvas id="sc-overlay"></canvas>
       <div id="sc-flash" class="sc-flash"></div>
       <div class="sc-cam-top">
-        <button id="sc-cam-close" class="sc-round" aria-label="Close camera"><i class="ph ph-x"></i></button>
+        <button id="sc-cam-close" class="sc-round" aria-label="Close camera">
+          <i class="ph ph-x"></i>
+        </button>
         <span id="sc-cam-mode" class="sc-cam-pill">Document</span>
         <div class="sc-cam-right">
-          <button id="sc-torch" class="sc-round hidden" aria-label="Flashlight" aria-pressed="false"><i class="ph ph-flashlight"></i></button>
-          <button id="sc-auto" class="sc-round is-on" aria-label="Auto-capture" aria-pressed="true"><i class="ph ph-lightning"></i><b>A</b></button>
+          <button
+            id="sc-torch"
+            class="sc-round hidden"
+            aria-label="Flashlight"
+            aria-pressed="false"
+          >
+            <i class="ph ph-flashlight"></i>
+          </button>
+          <button
+            id="sc-auto"
+            class="sc-round is-on"
+            aria-label="Auto-capture"
+            aria-pressed="true"
+          >
+            <i class="ph ph-lightning"></i><b>A</b>
+          </button>
         </div>
       </div>
-      <div id="sc-cam-pages" class="sc-cam-seg" role="group" aria-label="How many pages">
-        <button type="button" data-multi="0" aria-pressed="false">One page</button>
-        <button type="button" data-multi="1" aria-pressed="true" class="is-on">Many pages</button>
+      <div
+        id="sc-cam-pages"
+        class="sc-cam-seg"
+        role="group"
+        aria-label="How many pages"
+      >
+        <button type="button" data-multi="0" aria-pressed="false">
+          One page
+        </button>
+        <button type="button" data-multi="1" aria-pressed="true" class="is-on">
+          Many pages
+        </button>
       </div>
       <p id="sc-cam-hint" class="sc-cam-hint">Looking for a page...</p>
       <div class="sc-cam-bottom">
-        <button id="sc-cam-thumb" class="sc-cam-thumb" aria-label="Done, show pages">
+        <button
+          id="sc-cam-thumb"
+          class="sc-cam-thumb"
+          aria-label="Done, show pages"
+        >
           <img id="sc-cam-thumb-img" alt="" />
           <span id="sc-cam-count">0</span>
         </button>
         <button id="sc-shutter" class="sc-shutter" aria-label="Take picture">
           <svg viewBox="0 0 100 100" aria-hidden="true">
             <circle class="sc-ring-bg" cx="50" cy="50" r="46"></circle>
-            <circle id="sc-ring" class="sc-ring" cx="50" cy="50" r="46"></circle>
+            <circle
+              id="sc-ring"
+              class="sc-ring"
+              cx="50"
+              cy="50"
+              r="46"
+            ></circle>
           </svg>
           <span></span>
         </button>
@@ -235,26 +361,57 @@
     </div>
 
     <!-- Page editor -->
-    <div id="sc-edit" class="sc-edit hidden" aria-modal="true" role="dialog" aria-label="Edit page">
+    <div
+      id="sc-edit"
+      class="sc-edit hidden"
+      aria-modal="true"
+      role="dialog"
+      aria-label="Edit page"
+    >
       <div class="sc-edit-top">
-        <button id="sc-edit-cancel" class="sc-link" type="button">Cancel</button>
+        <button id="sc-edit-cancel" class="sc-link" type="button">
+          Cancel
+        </button>
         <div class="sc-tabs" role="tablist">
-          <button class="sc-tab is-on" data-tab="crop" type="button"><i class="ph ph-crop"></i> Crop</button>
-          <button class="sc-tab" data-tab="look" type="button"><i class="ph ph-magic-wand"></i> Enhance</button>
+          <button class="sc-tab is-on" data-tab="crop" type="button">
+            <i class="ph ph-crop"></i> Crop
+          </button>
+          <button class="sc-tab" data-tab="look" type="button">
+            <i class="ph ph-magic-wand"></i> Enhance
+          </button>
         </div>
-        <button id="sc-edit-done" class="btn-gradient sc-btn sc-btn-sm" type="button">Done</button>
+        <button
+          id="sc-edit-done"
+          class="btn-gradient sc-btn sc-btn-sm"
+          type="button"
+        >
+          Done
+        </button>
       </div>
       <p id="sc-edit-note" class="sc-edit-note hidden">
-        <i class="ph ph-hand-pointing"></i> The page edges weren't found. Drag the corners onto the page, then tap Done.
+        <i class="ph ph-hand-pointing"></i> The page edges weren't found. Drag
+        the corners onto the page, then tap Done.
       </p>
       <div id="sc-stage" class="sc-stage">
         <div id="sc-crop" class="sc-crop">
           <img id="sc-crop-img" alt="Page photo" draggable="false" />
           <svg id="sc-crop-svg" class="sc-crop-svg"></svg>
         </div>
-        <div id="sc-preview-wrap" class="sc-preview hidden"><img id="sc-preview" alt="Page preview" /><i id="sc-preview-split" class="sc-split-line hidden"></i></div>
-        <div id="sc-preview-busy" class="sc-busy hidden"><div class="solid-spinner"></div></div>
-        <canvas id="sc-loupe" class="sc-loupe hidden" width="240" height="240"></canvas>
+        <div id="sc-preview-wrap" class="sc-preview hidden">
+          <img id="sc-preview" alt="Page preview" /><i
+            id="sc-preview-split"
+            class="sc-split-line hidden"
+          ></i>
+        </div>
+        <div id="sc-preview-busy" class="sc-busy hidden">
+          <div class="solid-spinner"></div>
+        </div>
+        <canvas
+          id="sc-loupe"
+          class="sc-loupe hidden"
+          width="240"
+          height="240"
+        ></canvas>
       </div>
       <div class="sc-edit-tools">
         <div id="sc-crop-tools" class="sc-toolrow">
@@ -262,53 +419,172 @@
             <button data-side="0" class="is-on" type="button">Front</button>
             <button data-side="1" type="button">Back</button>
           </div>
-          <button id="sc-auto-crop" class="sc-chip" type="button"><i class="ph ph-scan"></i> Auto</button>
-          <button id="sc-full-crop" class="sc-chip" type="button"><i class="ph ph-corners-out"></i> Whole photo</button>
+          <button id="sc-auto-crop" class="sc-chip" type="button">
+            <i class="ph ph-scan"></i> Auto
+          </button>
+          <button id="sc-full-crop" class="sc-chip" type="button">
+            <i class="ph ph-corners-out"></i> Whole photo
+          </button>
         </div>
         <div id="sc-look-tools" class="sc-look hidden">
-          <div id="sc-filters" class="sc-filters"></div>
+          <div
+            id="sc-filters"
+            class="sc-filters"
+            role="group"
+            aria-label="Look"
+          ></div>
+          <div class="sc-look-row">
+            <button
+              id="sc-compare"
+              class="sc-chip"
+              type="button"
+              aria-label="Hold to see the page before the look"
+            >
+              <i class="ph ph-eye"></i> Hold to see before
+            </button>
+            <label id="sc-look-all-field" class="sc-check-inline"
+              ><input id="sc-look-all" type="checkbox" /> Use this look on all
+              pages</label
+            >
+          </div>
+          <p class="sc-look-note">
+            Tap a look to preview it here. Nothing changes until you tap Done.
+          </p>
           <div class="sc-sliders">
-            <label><span>Brightness</span><input id="sc-bright" type="range" min="-50" max="50" value="0" /></label>
-            <label><span>Contrast</span><input id="sc-contrast" type="range" min="-50" max="50" value="0" /></label>
-            <label id="sc-split-field" class="hidden"><span>Page split</span><input id="sc-split" type="range" min="30" max="70" value="50" /></label>
+            <label
+              ><span>Brightness</span
+              ><input id="sc-bright" type="range" min="-50" max="50" value="0"
+            /></label>
+            <label
+              ><span>Contrast</span
+              ><input
+                id="sc-contrast"
+                type="range"
+                min="-50"
+                max="50"
+                value="0"
+            /></label>
+            <label id="sc-split-field" class="hidden"
+              ><span>Page split</span
+              ><input id="sc-split" type="range" min="30" max="70" value="50"
+            /></label>
           </div>
           <div class="sc-toolrow">
-            <button id="sc-rot-left" class="sc-chip" type="button"><i class="ph ph-arrow-counter-clockwise"></i> Rotate</button>
-            <button id="sc-rot-right" class="sc-chip" type="button"><i class="ph ph-arrow-clockwise"></i> Rotate</button>
-            <button id="sc-edit-delete" class="sc-chip sc-danger" type="button"><i class="ph ph-trash"></i> Delete page</button>
+            <button id="sc-rot-left" class="sc-chip" type="button">
+              <i class="ph ph-arrow-counter-clockwise"></i> Rotate
+            </button>
+            <button id="sc-rot-right" class="sc-chip" type="button">
+              <i class="ph ph-arrow-clockwise"></i> Rotate
+            </button>
+            <button id="sc-edit-delete" class="sc-chip sc-danger" type="button">
+              <i class="ph ph-trash"></i> Delete page
+            </button>
           </div>
         </div>
       </div>
     </div>
 
+    <!-- Add to a saved PDF -->
+    <div
+      id="sc-open-sheet"
+      class="sc-sheet hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sc-open-h"
+    >
+      <div class="sc-sheet-card sc-sheet-small">
+        <div class="sc-panel-head">
+          <h2 id="sc-open-h">Add to a saved PDF</h2>
+          <button
+            id="sc-open-close"
+            class="sc-round sc-round-light"
+            type="button"
+            aria-label="Close"
+          >
+            <i class="ph ph-x"></i>
+          </button>
+        </div>
+        <p class="sc-muted">
+          Pick the PDF. Its pages open here, then scan or import more, or remove
+          pages. Pages you don't change stay exactly as they were.
+        </p>
+        <div id="sc-open-list" class="sc-open-list"></div>
+        <p id="sc-open-empty" class="sc-muted hidden">
+          No PDFs in My documents yet.
+        </p>
+        <label class="sc-btn sc-ghost-btn sc-open-device">
+          <i class="ph ph-folder-open"></i> Choose a PDF on this device
+          <input
+            id="sc-open-file"
+            type="file"
+            accept="application/pdf,.pdf"
+            hidden
+          />
+        </label>
+      </div>
+    </div>
+
     <!-- Text result -->
-    <div id="sc-text-modal" class="sc-sheet hidden" role="dialog" aria-modal="true" aria-label="Text from your scan">
+    <div
+      id="sc-text-modal"
+      class="sc-sheet hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Text from your scan"
+    >
       <div class="sc-sheet-card">
         <div class="sc-panel-head">
           <h2>Text from your scan</h2>
-          <button id="sc-text-close" class="sc-round sc-round-light" aria-label="Close"><i class="ph ph-x"></i></button>
+          <button
+            id="sc-text-close"
+            class="sc-round sc-round-light"
+            aria-label="Close"
+          >
+            <i class="ph ph-x"></i>
+          </button>
         </div>
         <textarea id="sc-text-out" spellcheck="false"></textarea>
         <div class="sc-actions">
-          <button id="sc-text-copy" class="btn-gradient sc-btn"><i class="ph ph-copy"></i> Copy</button>
-          <button id="sc-text-dl" class="sc-btn sc-ghost-btn"><i class="ph ph-download-simple"></i> Save .txt</button>
+          <button id="sc-text-copy" class="btn-gradient sc-btn">
+            <i class="ph ph-copy"></i> Copy
+          </button>
+          <button id="sc-text-dl" class="sc-btn sc-ghost-btn">
+            <i class="ph ph-download-simple"></i> Save .txt
+          </button>
         </div>
       </div>
     </div>
 
     <!-- Share when the first tap expired -->
-    <div id="sc-share-modal" class="sc-sheet hidden" role="dialog" aria-modal="true" aria-label="Share">
+    <div
+      id="sc-share-modal"
+      class="sc-sheet hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Share"
+    >
       <div class="sc-sheet-card sc-sheet-small">
         <h2>Your PDF is ready</h2>
-        <p class="sc-muted">Tap Share to send it by email, message or another app.</p>
+        <p class="sc-muted">
+          Tap Share to send it by email, message or another app.
+        </p>
         <div class="sc-actions">
-          <button id="sc-share-now" class="btn-gradient sc-btn"><i class="ph ph-share-network"></i> Share</button>
-          <button id="sc-share-cancel" class="sc-btn sc-ghost-btn">Cancel</button>
+          <button id="sc-share-now" class="btn-gradient sc-btn">
+            <i class="ph ph-share-network"></i> Share
+          </button>
+          <button id="sc-share-cancel" class="sc-btn sc-ghost-btn">
+            Cancel
+          </button>
         </div>
       </div>
     </div>
 
-    <div id="sc-drop" class="sc-drop hidden"><div><i class="ph ph-images"></i><p>Drop photos to add pages</p></div></div>
+    <div id="sc-drop" class="sc-drop hidden">
+      <div>
+        <i class="ph ph-images"></i>
+        <p>Drop photos to add pages</p>
+      </div>
+    </div>
 
     <div
       id="loader-modal"
